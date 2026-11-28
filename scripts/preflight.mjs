@@ -44,12 +44,12 @@ if (html) {
 const auth = await read('menuo-auth.js');
 if (auth) {
   const authChecks = [
-    ['Android native runtime detection', /window\\.MENUO_MOBILE_APP===true/.test(auth)],
-    ['Native OAuth redirect URI', /com\\.menuo\\.qr:\\/\\/auth\\/callback/.test(auth)],
-    ['Android deep-link listener', /addListener\\('appUrlOpen'/.test(auth)],
-    ['PKCE code exchange in app', /exchangeCodeForSession\\(code\\)/.test(auth)],
-    ['OAuth callback retry safety', /processingNativeAuthUrls/.test(auth)],
-    ['Session hydration after native OAuth', /MENUO_HYDRATE/.test(auth)]
+    ['Android native runtime detection', auth.includes('window.MENUO_MOBILE_APP===true')],
+    ['Native OAuth redirect URI', auth.includes('com.menuo.qr://auth/callback')],
+    ['Android deep-link listener', auth.includes("addListener('appUrlOpen'")],
+    ['PKCE code exchange in app', auth.includes('exchangeCodeForSession(code)')],
+    ['OAuth callback retry safety', auth.includes('processingNativeAuthUrls')],
+    ['Session hydration after native OAuth', auth.includes('MENUO_HYDRATE')]
   ];
   for (const [name, passed] of authChecks) {
     if (passed) ok(name);
