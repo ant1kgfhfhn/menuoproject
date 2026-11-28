@@ -117,7 +117,7 @@ if (!indexHtml.includes('</body>')) {
   throw new Error('MENUO index.html has no closing </body> element.');
 }
 const mobileIndexHtml = indexHtml
-  .replace('</head>', mobileRuntimeFlag + String.fromCharCode(10) + mobileNavigationStyles + String.fromCharCode(10) + '</head>')
+  .replace('<head>', '<head>' + mobileRuntimeFlag + String.fromCharCode(10) + mobileNavigationStyles + String.fromCharCode(10))
   .replace('</body>', mobileBillingGuard + String.fromCharCode(10) + '</body>');
 await writeFile(indexPath, mobileIndexHtml, 'utf8');
 
