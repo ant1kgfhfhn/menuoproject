@@ -38,6 +38,7 @@ const indexPath = resolve(out, 'index.html');
 const indexHtml = await readFile(indexPath, 'utf8');
 const mobileNavigationStyles = `
 <style id="menuo-capacitor-overrides">
+[hidden]{display:none!important}
 .global-nav{position:fixed!important;z-index:99999;left:0;right:0;transform:none;width:min(100%,520px);margin-left:auto;margin-right:auto;bottom:0!important;background:rgba(255,255,255,.98);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 7px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 22px rgba(23,32,28,.10);min-height:64px;isolation:isolate}
 </style>`;
 if (!indexHtml.includes('</head>')) {
