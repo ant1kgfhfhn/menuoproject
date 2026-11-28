@@ -45,7 +45,7 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
       const after=url.searchParams.get('after');
       if(['owner','home','subscription'].includes(after))window.__MENUO_AUTH_AFTER=after;
       const error=url.searchParams.get('error_description')||url.searchParams.get('error');
-      if(error){notice(decodeURIComponent(error.replace(/\+/g,' ')));return true}
+      if(error){handledNativeAuthUrls.add(rawUrl);notice(error);return true}
       const code=url.searchParams.get('code');
       if(!code){notice('Не удалось завершить вход через Google. Попробуйте ещё раз.');return true}
       const c=sb();
