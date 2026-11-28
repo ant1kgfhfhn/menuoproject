@@ -36,6 +36,7 @@ for (const file of files) {
 
 const indexPath = resolve(out, 'index.html');
 const indexHtml = await readFile(indexPath, 'utf8');
+const mobileRuntimeFlag = '<script id="menuo-native-runtime-flag">window.MENUO_MOBILE_APP = true;</script>';
 const mobileNavigationStyles = `
 <style id="menuo-capacitor-overrides">
 [hidden]{display:none!important}
@@ -116,7 +117,7 @@ if (!indexHtml.includes('</body>')) {
   throw new Error('MENUO index.html has no closing </body> element.');
 }
 const mobileIndexHtml = indexHtml
-  .replace('</head>', mobileNavigationStyles + String.fromCharCode(10) + '</head>')
+  .replace('</head>', mobileRuntimeFlag + String.fromCharCode(10) + mobileNavigationStyles + String.fromCharCode(10) + '</head>')
   .replace('</body>', mobileBillingGuard + String.fromCharCode(10) + '</body>');
 await writeFile(indexPath, mobileIndexHtml, 'utf8');
 
