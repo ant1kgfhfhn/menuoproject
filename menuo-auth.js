@@ -43,7 +43,10 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
       const url=new URL(rawUrl);
       if(url.protocol!=='com.menuo.qr:'||url.hostname!=='auth'||url.pathname!=='/callback')return false;
       if(handledNativeAuthUrls.has(rawUrl)||processingNativeAuthUrls.has(rawUrl))return true;
-      const after=url.searchParams.get('after');
+      let after=url.searchParams.get('after');
+      if(!after){
+        try{after=localStorage.getItem('menuo-native-oauth-after')||sessionStorage.getItem('menuo-native-oauth-after')}catch(_){}
+      }
       if(['owner','home','subscription'].includes(after))window.__MENUO_AUTH_AFTER=after;
       const error=url.searchParams.get('error_description')||url.searchParams.get('error');
       if(error){handledNativeAuthUrls.add(rawUrl);notice(error);return true}
@@ -59,10 +62,13 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
       }finally{processingNativeAuthUrls.delete(rawUrl)}
       if(exchangeError){console.error('MENUO OAuth code exchange failed',exchangeError);notice('Google подтвердил вход, но MENUO не смогла завершить авторизацию: '+(exchangeError.message||'ошибка обмена кода')+'. Закройте окно входа и попробуйте ещё раз.');return true}
       handledNativeAuthUrls.add(rawUrl);
-      try{await nativePlugin('Browser')?.close?.()}catch(_){}
+      // Android brings MainActivity to the foreground when the custom-scheme
+      // callback is opened. Do not call Browser.close() here: Capacitor Browser
+      // 8.0.5 can relaunch the previous Custom Tab URL during this transition.
       const session=await ensureSession();
       if(session?.user){
         try{if(typeof window.MENUO_HYDRATE==='function')await window.MENUO_HYDRATE()}catch(e){console.error('MENUO cloud data hydration after OAuth failed',e)}
+        try{localStorage.removeItem('menuo-native-oauth-after');sessionStorage.removeItem('menuo-native-oauth-after')}catch(_){}
         finishAuth();
       }
       return true;
@@ -97,7 +103,13 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
  if(native&&(!nativePlugin('App')?.addListener||!nativePlugin('Browser')?.open)){
    return notice('Не удалось запустить безопасный вход в приложении: не загружены компоненты Android. Перезапустите MENUO и попробуйте снова.');
  }
- const redirectTo=native?'com.menuo.qr://auth/callback?after='+encodeURIComponent(after):SITE+'?oauth=1&after='+encodeURIComponent(after);
+ const redirectTo=native?'com.menuo.qr://auth/callback':SITE+'?oauth=1&after='+encodeURIComponent(after);
+ if(native){
+   // Keep the callback URL byte-for-byte identical to the Supabase allow-list entry.
+   // Carry the destination locally instead of adding a query string that can make
+   // Supabase reject redirect_to and silently fall back to the website Site URL.
+   try{localStorage.setItem('menuo-native-oauth-after',after);sessionStorage.setItem('menuo-native-oauth-after',after)}catch(_){}
+ }
  const options={redirectTo};
  if(native)options.skipBrowserRedirect=true;
  if(provider==='google')options.scopes='https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
