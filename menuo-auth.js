@@ -110,7 +110,20 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
  if(native){
    const browser=nativePlugin('Browser');
    if(!data?.url||!browser?.open){buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});return notice('Не удалось открыть браузер авторизации в приложении.')}
-   try{await browser.open({url:data.url})}catch(e){buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});notice(e.message||'Не удалось открыть браузер авторизации.')}
+   try{
+     // Supabase must return to the Android custom scheme, never to the public website.
+     // Enforce redirect_to on the final authorize URL as a guard against SDK/config regressions.
+     const authorizeUrl=new URL(data.url);
+     authorizeUrl.searchParams.set('redirect_to',redirectTo);
+     const actualRedirect=authorizeUrl.searchParams.get('redirect_to');
+     if(actualRedirect!==redirectTo)throw new Error('Неверный адрес возврата Google: '+actualRedirect);
+     console.info('MENUO OAuth: opening Google with native redirect',actualRedirect);
+     await browser.open({url:authorizeUrl.toString()});
+   }catch(e){
+     console.error('MENUO OAuth could not launch native redirect',e);
+     buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});
+     notice(e.message||'Не удалось открыть браузер авторизации.');
+   }
  }
 }
   async function magicLink(){clearNotice();if(!document.getElementById('acceptTerms')?.checked)return notice('Для входа по email-ссылке, если создаётся новый аккаунт, прими условия использования и ознакомься с политикой конфиденциальности.');const email=document.getElementById('authEmail').value.trim().toLowerCase();try{sessionStorage.setItem('menuo:termsAcceptedAt',new Date().toISOString())}catch(_){}if(!/^\S+@\S+\.\S+$/.test(email))return notice('Сначала укажите email.');const c=sb();if(!c)return notice('Система авторизации ещё загружается.');const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:SITE,data:{terms_accepted_at: new Date().toISOString(),terms_version:'2026-10-23'}}});if(error){if(error.code==='over_email_send_rate_limit'||/rate limit/i.test(error.message||''))return notice('Письма временно ограничены Supabase. Подождите до 1 часа или подключите собственный SMTP для MENUO.');return notice(error.message)}notice('Ссылка для входа отправлена на email. Проверьте почту и папку «Спам».')}
