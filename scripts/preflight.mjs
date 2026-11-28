@@ -51,7 +51,10 @@ if (auth) {
     ['OAuth callback retry safety', auth.includes('processingNativeAuthUrls')],
     ['Session hydration after native OAuth', auth.includes('MENUO_HYDRATE')],
     ['Native redirect enforced on final Supabase authorize URL', auth.includes("authorizeUrl.searchParams.set('redirect_to',redirectTo)")],
-    ['Native redirect target verified before browser launch', auth.includes('actualRedirect!==redirectTo')]
+    ['Native redirect target verified before browser launch', auth.includes('actualRedirect!==redirectTo')],
+    ['Native callback exactly matches allow-listed URL', auth.includes("const redirectTo=native?'com.menuo.qr://auth/callback':")],
+    ['Native OAuth destination stored locally', auth.includes("localStorage.setItem('menuo-native-oauth-after',after)")],
+    ['Android callback does not re-open Custom Tab', !/await\\s+nativePlugin\\('Browser'\\)\\?\\.close/.test(auth)]
   ];
   for (const [name, passed] of authChecks) {
     if (passed) ok(name);
