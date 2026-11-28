@@ -15,6 +15,17 @@ if (!/<manifest\b/.test(manifest)) {
   throw new Error('AndroidManifest.xml is missing its <manifest> root element.');
 }
 
+// Camera is optional: MENUO can be installed on devices without a camera.
+// The CAMERA permission alone can make Google Play infer a required camera feature.
+const cameraFeature = '<uses-feature android:name="android.hardware.camera" android:required="false" />';
+if (!/android:name="android\\.hardware\\.camera"/.test(manifest)) {
+  manifest = manifest.replace(/(<manifest\\b[^>]*>)/, '$1\\n    ' + cameraFeature);
+} else {
+  manifest = manifest.replace(/<uses-feature\\b(?=[^>]*android:name="android\\.hardware\\.camera")[^>]*\\/>/, cameraFeature);
+}
+await writeFile(manifestPath, manifest, 'utf8');
+console.log('Android camera hardware marked as optional in AndroidManifest.xml.');
+
 if (!/android\.permission\.CAMERA/.test(manifest)) {
   manifest = manifest.replace(
     /(<manifest\b[^>]*>)/,
