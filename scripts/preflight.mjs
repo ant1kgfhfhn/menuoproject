@@ -49,7 +49,9 @@ if (auth) {
     ['Android deep-link listener', auth.includes("addListener('appUrlOpen'")],
     ['PKCE code exchange in app', auth.includes('exchangeCodeForSession(code)')],
     ['OAuth callback retry safety', auth.includes('processingNativeAuthUrls')],
-    ['Session hydration after native OAuth', auth.includes('MENUO_HYDRATE')]
+    ['Session hydration after native OAuth', auth.includes('MENUO_HYDRATE')],
+    ['Native redirect enforced on final Supabase authorize URL', auth.includes("authorizeUrl.searchParams.set('redirect_to',redirectTo)")],
+    ['Native redirect target verified before browser launch', auth.includes('actualRedirect!==redirectTo')]
   ];
   for (const [name, passed] of authChecks) {
     if (passed) ok(name);
