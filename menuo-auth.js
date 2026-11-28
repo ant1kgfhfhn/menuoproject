@@ -23,8 +23,16 @@
 }
 async function ensureSession(){const c=sb();if(!c)return null;const {data:{session}}=await c.auth.getSession();if(session?.user){syncLocalUser(session.user);await hydrateProfile(session.user);await persistTermsMetadata(c)}return session}
   function addSocialButtons(){const submit=document.getElementById('authSubmit');if(!submit||document.getElementById('menuoSocial'))return;const box=document.createElement('div');box.id='menuoSocial';box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin:18px 0;color:#69756e;font-size:12px"><span style="height:1px;background:#e3e9e5;flex:1"></span><span>или</span><span style="height:1px;background:#e3e9e5;flex:1"></span></div><div style="display:grid;grid-template-columns:1fr;gap:9px"><button type="button" id="menuoGoogle" class="secondary" style="width:100%">G&nbsp; Продолжить с Google</button></div><button type="button" id="menuoMagic" class="textbtn" style="display:block;margin:13px auto 0">Получить ссылку на email</button>`;submit.insertAdjacentElement('afterend',box);box.querySelector('#menuoGoogle').onclick=()=>oauth('google');box.querySelector('#menuoMagic').onclick=magicLink}
-  function isNativeAndroid(){return !!(window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android')}
-  function nativePlugin(name){return window.Capacitor?.Plugins?.[name]||null}
+  function isNativeAndroid(){
+    const cap=window.Capacitor;
+    // build-mobile.mjs sets this flag only in the packaged Android app.
+    return window.MENUO_MOBILE_APP===true ||
+      !!(cap?.isNativePlatform?.()&&cap?.getPlatform?.()==='android');
+  }
+  function nativePlugin(name){
+    const cap=window.Capacitor;
+    return cap?.Plugins?.[name] || cap?.registerPlugin?.(name) || window[name] || null;
+  }
   async function handleNativeAuthUrl(rawUrl){
     try{
       const url=new URL(rawUrl);
