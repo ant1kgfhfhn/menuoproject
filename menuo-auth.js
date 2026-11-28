@@ -23,6 +23,8 @@
 }
 async function ensureSession(){const c=sb();if(!c)return null;const {data:{session}}=await c.auth.getSession();if(session?.user){syncLocalUser(session.user);await hydrateProfile(session.user);await persistTermsMetadata(c)}return session}
   function addSocialButtons(){const submit=document.getElementById('authSubmit');if(!submit||document.getElementById('menuoSocial'))return;const box=document.createElement('div');box.id='menuoSocial';box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin:18px 0;color:#69756e;font-size:12px"><span style="height:1px;background:#e3e9e5;flex:1"></span><span>или</span><span style="height:1px;background:#e3e9e5;flex:1"></span></div><div style="display:grid;grid-template-columns:1fr;gap:9px"><button type="button" id="menuoGoogle" class="secondary" style="width:100%">G&nbsp; Продолжить с Google</button></div><button type="button" id="menuoMagic" class="textbtn" style="display:block;margin:13px auto 0">Получить ссылку на email</button>`;submit.insertAdjacentElement('afterend',box);box.querySelector('#menuoGoogle').onclick=()=>oauth('google');box.querySelector('#menuoMagic').onclick=magicLink}
+  let pendingNativeAuthUrl=null;
+  const handledNativeAuthUrls=new Set();
   function isNativeAndroid(){
     const cap=window.Capacitor;
     // build-mobile.mjs sets this flag only in the packaged Android app.
@@ -31,12 +33,15 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
   }
   function nativePlugin(name){
     const cap=window.Capacitor;
-    return cap?.Plugins?.[name] || cap?.registerPlugin?.(name) || window[name] || null;
+    if(cap?.Plugins?.[name])return cap.Plugins[name];
+    try{if(typeof cap?.registerPlugin==='function')return cap.registerPlugin(name)}catch(e){console.warn('MENUO native plugin registration failed: '+name,e)}
+    return window[name]||null;
   }
   async function handleNativeAuthUrl(rawUrl){
     try{
       const url=new URL(rawUrl);
       if(url.protocol!=='com.menuo.qr:'||url.hostname!=='auth'||url.pathname!=='/callback')return false;
+      if(handledNativeAuthUrls.has(rawUrl))return true;
       const after=url.searchParams.get('after');
       if(['owner','home','subscription'].includes(after))window.__MENUO_AUTH_AFTER=after;
       const error=url.searchParams.get('error_description')||url.searchParams.get('error');
@@ -44,7 +49,8 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
       const code=url.searchParams.get('code');
       if(!code){notice('Не удалось завершить вход через Google. Попробуйте ещё раз.');return true}
       const c=sb();
-      if(!c)return false;
+      if(!c){pendingNativeAuthUrl=rawUrl;return true}
+      handledNativeAuthUrls.add(rawUrl);
       const {error:exchangeError}=await c.auth.exchangeCodeForSession(code);
       if(exchangeError){notice(exchangeError.message||'Не удалось завершить вход.');return true}
       try{await nativePlugin('Browser')?.close?.()}catch(_){}
@@ -56,9 +62,14 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
   async function setupNativeOAuth(){
     if(!isNativeAndroid())return;
     const app=nativePlugin('App');
-    if(!app?.addListener)return;
-    await app.addListener('appUrlOpen',({url})=>{handleNativeAuthUrl(url)});
-    try{const launch=await app.getLaunchUrl?.();if(launch?.url)await handleNativeAuthUrl(launch.url)}catch(e){console.warn('MENUO launch URL check failed',e)}
+    if(!app?.addListener){console.error('MENUO OAuth: Capacitor App plugin is unavailable');return}
+    await app.addListener('appUrlOpen',async({url})=>{
+      try{await handleNativeAuthUrl(url)}catch(e){console.error('MENUO OAuth deep-link handler failed',e)}
+    });
+    try{
+      const launch=await app.getLaunchUrl?.();
+      if(launch?.url)await handleNativeAuthUrl(launch.url);
+    }catch(e){console.warn('MENUO launch URL check failed',e)}
   }
   async function oauth(provider){
  if(!document.getElementById('acceptTerms')?.checked)return notice('Для входа через Google, если создаётся новый аккаунт, сначала прими условия использования и ознакомься с политикой конфиденциальности.');
@@ -66,6 +77,9 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
  const c=sb();if(!c)return notice('Система авторизации ещё загружается. Попробуйте через секунду.');
  const after=window.__MENUO_AUTH_AFTER||'home';
  const native=isNativeAndroid();
+ if(native&&(!nativePlugin('App')?.addListener||!nativePlugin('Browser')?.open)){
+   return notice('Не удалось запустить безопасный вход в приложении: не загружены компоненты Android. Перезапустите MENUO и попробуйте снова.');
+ }
  const redirectTo=native?'com.menuo.qr://auth/callback?after='+encodeURIComponent(after):SITE+'?oauth=1&after='+encodeURIComponent(after);
  const options={redirectTo};
  if(native)options.skipBrowserRedirect=true;
@@ -96,6 +110,7 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
    // Restore the intended destination only after Supabase has hydrated the OAuth session.
    setTimeout(async()=>{const session=await ensureSession();if(session?.user)finishAuth()},700);
  }
- const oldOpenAuth=window.openAuth;window.openAuth=function(mode='login',after='home'){window.__MENUO_AUTH_MODE=mode;window.__MENUO_AUTH_AFTER=after;if(typeof oldOpenAuth==='function')oldOpenAuth(mode,after);else show('auth');addSocialButtons()};window.submitAuth=submit;window.resetPassword=reset;window.openOwner=async function(){const s=await ensureSession();if(s?.user){try{if(typeof window.MENUO_HYDRATE==='function')await window.MENUO_HYDRATE()}catch(e){console.warn('MENUO owner hydration failed',e)}show('owner');return}window.openAuth('login','owner')};window.openProfile=async function(){const s=await ensureSession();if(s?.user){show('userProfile');return}window.openAuth('login','home')};window.openSubscription=async function(){const s=await ensureSession();if(s?.user){show('subscription');return}window.openAuth('login','home')};window.logout=async function(){const c=sb();if(c)await c.auth.signOut();const s=localState();if(s){s.session=null;s.activeRestaurantId=null;(s.users||[]).forEach(u=>{if(u&&u.passwordHash)delete u.passwordHash});saveLocal()}show('home',{skipHistory:true})};const c=sb();if(c){c.auth.onAuthStateChange(async(event,session)=>{if(session?.user){syncLocalUser(session.user);if(event!=='INITIAL_SESSION')await hydrateProfile(session.user);setTimeout(()=>persistTermsMetadata(c),0)}if(event==='PASSWORD_RECOVERY')recoveryScreen()});ensureSession();setupNativeOAuth().catch(e=>console.warn('MENUO native OAuth setup failed',e))}if(new URLSearchParams(location.search).get('auth')==='recovery')setTimeout(()=>{if(sb())recoveryScreen()},500)}
-  const timer=setInterval(()=>{if(sb()){clearInterval(timer);patch()}},50);setTimeout(()=>{if(!sb())clearInterval(timer)},15000)
+ const oldOpenAuth=window.openAuth;window.openAuth=function(mode='login',after='home'){window.__MENUO_AUTH_MODE=mode;window.__MENUO_AUTH_AFTER=after;if(typeof oldOpenAuth==='function')oldOpenAuth(mode,after);else show('auth');addSocialButtons()};window.submitAuth=submit;window.resetPassword=reset;window.openOwner=async function(){const s=await ensureSession();if(s?.user){try{if(typeof window.MENUO_HYDRATE==='function')await window.MENUO_HYDRATE()}catch(e){console.warn('MENUO owner hydration failed',e)}show('owner');return}window.openAuth('login','owner')};window.openProfile=async function(){const s=await ensureSession();if(s?.user){show('userProfile');return}window.openAuth('login','home')};window.openSubscription=async function(){const s=await ensureSession();if(s?.user){show('subscription');return}window.openAuth('login','home')};window.logout=async function(){const c=sb();if(c)await c.auth.signOut();const s=localState();if(s){s.session=null;s.activeRestaurantId=null;(s.users||[]).forEach(u=>{if(u&&u.passwordHash)delete u.passwordHash});saveLocal()}show('home',{skipHistory:true})};const c=sb();if(c){c.auth.onAuthStateChange(async(event,session)=>{if(session?.user){syncLocalUser(session.user);if(event!=='INITIAL_SESSION')await hydrateProfile(session.user);setTimeout(()=>persistTermsMetadata(c),0)}if(event==='PASSWORD_RECOVERY')recoveryScreen()});ensureSession()}if(new URLSearchParams(location.search).get('auth')==='recovery')setTimeout(()=>{if(sb())recoveryScreen()},500)}
+  setupNativeOAuth().catch(e=>console.error('MENUO native OAuth listener setup failed',e));
+  const timer=setInterval(()=>{if(sb()){clearInterval(timer);patch();if(pendingNativeAuthUrl){const url=pendingNativeAuthUrl;pendingNativeAuthUrl=null;handleNativeAuthUrl(url).catch(e=>console.error('MENUO queued OAuth callback failed',e))}}},50);setTimeout(()=>{if(!sb())clearInterval(timer)},15000)
 })();
