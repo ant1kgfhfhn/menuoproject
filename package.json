@@ -10,7 +10,9 @@
     "cap:ios": "npm run cap:sync && cap open ios"
   },
   "dependencies": {
-    "@capacitor/core": "^8.5.3"
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
