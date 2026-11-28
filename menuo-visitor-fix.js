@@ -154,25 +154,33 @@
   async function translateText(text,from,to){
     const value=String(text??'').trim();
     if(!value||!to||from===to)return text;
-    const cacheKey='menuo:t:'+from+':'+to+':'+value;
+    const cacheKey='menuo:t:v2:'+from+':'+to+':'+value;
     try{const cached=localStorage.getItem(cacheKey);if(cached)return cached}catch(_){}
+    const query=value.slice(0,450);
     try{
-      const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(value.slice(0,450))+'&langpair='+encodeURIComponent(from+'|'+to);
+      const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+encodeURIComponent(from)+'&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(query);
       const res=await fetch(url,{headers:{Accept:'application/json'}});
-      if(!res.ok)throw new Error('translation-http-'+res.status);
+      if(!res.ok)throw new Error('google-translation-http-'+res.status);
+      const data=await res.json();
+      const translated=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||'').join('').trim():'';
+      if(translated){try{localStorage.setItem(cacheKey,translated)}catch(_){}return translated}
+    }catch(e){console.warn('MENUO primary menu translation failed',from,to,e)}
+    try{
+      const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(query)+'&langpair='+encodeURIComponent(from+'|'+to);
+      const res=await fetch(url,{headers:{Accept:'application/json'}});
+      if(!res.ok)throw new Error('fallback-translation-http-'+res.status);
       const data=await res.json();
       const translated=String(data?.responseData?.translatedText||'').trim();
-      if(!translated)return text;
-      try{localStorage.setItem(cacheKey,translated)}catch(_){}
-      return translated;
-    }catch(e){console.warn('MENUO translation failed',from,to,value,e);return text}
+      if(translated){try{localStorage.setItem(cacheKey,translated)}catch(_){}return translated}
+    }catch(e){console.warn('MENUO fallback menu translation failed',from,to,e)}
+    return text;
   }
 
   async function translateMenu(data,lang){
     if(!data)return data;
     const result=JSON.parse(JSON.stringify(data));
-    const from=String(result.restaurant?.default_locale||'ru').toLowerCase().split('-')[0];
-    const to=String(lang||'ru').toLowerCase().split('-')[0];
+    const from=String(result.restaurant?.default_locale||'en').toLowerCase().split('-')[0];
+    const to=String(lang||'en').toLowerCase().split('-')[0];
     if(from===to)return result;
     const jobs=[];
     const tr=(obj,key)=>{if(obj?.[key])jobs.push(translateText(obj[key],from,to).then(v=>obj[key]=v))};
@@ -201,16 +209,16 @@
       }
       if(!data)throw lastError||new Error('empty-public-menu');
 
-      const requestedLang=(typeof state!=='undefined'&&state?.language)||'ru';
+      const requestedLang=(typeof state!=='undefined'&&state?.language)||'en';
       const r0=data.restaurant||{};
       const multilingualEnabled=['pro','business'].includes(String(r0.plan_id||'free').toLowerCase());
-      const lang=multilingualEnabled?requestedLang:(String(r0.default_locale||'ru').toLowerCase().split('-')[0]||'ru');
+      const lang=multilingualEnabled?requestedLang:(String(r0.default_locale||'en').toLowerCase().split('-')[0]||'ru');
       if(multilingualEnabled)data=await translateMenu(data,lang);
       const r=data.restaurant||{},cats=data.categories||[],dishes=data.dishes||[],promotions=Array.isArray(data.promotions)?data.promotions:[];
       const byCat=new Map(cats.map(c=>[String(c.id),c.name]));
       const labels={ru:['Все','Цифровое меню MENUO'],de:['Alle','Digitales MENUO-Menü'],en:['All','MENUO digital menu'],uk:['Усі','Цифрове меню MENUO'],tr:['Tümü','MENUO dijital menü'],pl:['Wszystkie','Cyfrowe menu MENUO'],es:['Todos','Menú digital de MENUO'],fr:['Tous','Menu numérique MENUO'],it:['Tutti','Menu digitale MENUO'],pt:['Todos','Menu digital MENUO'],ro:['Toate','Meniu digital MENUO'],ar:['الكل','قائمة MENUO الرقمية']}[lang]||['Все','Цифровое меню MENUO'];
 
-      host.innerHTML='<div class="public-hero"><div class="top" style="margin-bottom:0"><div class="rest-logo">'+esc((r.name||'M').slice(0,1).toUpperCase())+'</div>'+(multilingualEnabled?'<button class="lang" id="publicLanguageButton" onclick="toggleLanguages()">'+esc((lang||'ru').toUpperCase())+' ▾</button>':'')+'</div><h1>'+esc(r.name||'MENUO')+'</h1><p>'+esc([r.address,r.phone].filter(Boolean).join(' · ')||labels[1])+'</p></div><div id="menuoPublicPromotions"></div><div class="category-row" id="menuoPublicCategories"></div><h2 class="section-title">'+esc(labels[1].split('MENUO')[0].trim()||'Наше меню')+'</h2><p class="sub">'+esc(r.description||'')+'</p><div id="menuoPublicItems"></div>'+'<div id="menuoDishModal" class="dish-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" onclick="window.__MENUO_CLOSE_DISH(event)"><div class="dish-modal-card"><button class="dish-modal-close" type="button" aria-label="Close" onclick="window.__MENUO_CLOSE_DISH()">×</button><div id="menuoDishModalPhoto" class="dish-modal-photo">🍽️</div><h2 id="menuoDishModalName"></h2><p id="menuoDishModalDescription"></p><div id="menuoDishModalAllergens"></div><div id="menuoDishModalPrice" class="dish-modal-price"></div></div></div>';
+      host.innerHTML='<div class="public-hero"><div class="top" style="margin-bottom:0"><div class="rest-logo">'+esc((r.name||'M').slice(0,1).toUpperCase())+'</div>'+'<button class="language-globe-button" id="publicLanguageButton" type="button" data-no-translate translate="no" aria-label="Choose language" title="Choose language" onclick="toggleLanguages(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M3 10.5h15M10.5 3a12 12 0 0 1 0 15M10.5 3a12 12 0 0 0 0 15M18 16l3 3-3 3"/></svg></button>'+'</div><h1>'+esc(r.name||'MENUO')+'</h1><p>'+esc([r.address,r.phone].filter(Boolean).join(' · ')||labels[1])+'</p></div><div id="menuoPublicPromotions"></div><div class="category-row" id="menuoPublicCategories"></div><h2 class="section-title">'+esc(labels[1].split('MENUO')[0].trim()||'Наше меню')+'</h2><p class="sub">'+esc(r.description||'')+'</p><div id="menuoPublicItems"></div>'+'<div id="menuoDishModal" class="dish-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" onclick="window.__MENUO_CLOSE_DISH(event)"><div class="dish-modal-card"><button class="dish-modal-close" type="button" aria-label="Close" onclick="window.__MENUO_CLOSE_DISH()">×</button><div id="menuoDishModalPhoto" class="dish-modal-photo">🍽️</div><h2 id="menuoDishModalName"></h2><p id="menuoDishModalDescription"></p><div id="menuoDishModalAllergens"></div><div id="menuoDishModalPrice" class="dish-modal-price"></div></div></div>';
 
       const catHost=host.querySelector('#menuoPublicCategories');
       const items=host.querySelector('#menuoPublicItems');
