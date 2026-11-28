@@ -41,6 +41,21 @@ if (html) {
   if (!html.includes('async function translateApplicationUI')) fail('UI translation runtime', 'Missing UI translation function');
   else ok('UI translation runtime present');
 }
+const auth = await read('menuo-auth.js');
+if (auth) {
+  const authChecks = [
+    ['Android native runtime detection', /window\\.MENUO_MOBILE_APP===true/.test(auth)],
+    ['Native OAuth redirect URI', /com\\.menuo\\.qr:\\/\\/auth\\/callback/.test(auth)],
+    ['Android deep-link listener', /addListener\\('appUrlOpen'/.test(auth)],
+    ['PKCE code exchange in app', /exchangeCodeForSession\\(code\\)/.test(auth)],
+    ['OAuth callback retry safety', /processingNativeAuthUrls/.test(auth)],
+    ['Session hydration after native OAuth', /MENUO_HYDRATE/.test(auth)]
+  ];
+  for (const [name, passed] of authChecks) {
+    if (passed) ok(name);
+    else fail(name, 'Required native OAuth implementation is missing');
+  }
+}
 const build = await read('scripts/build-mobile.mjs');
 const buildList = build.match(/const files = \[([\s\S]*?)\n\];/);
 if (!buildList) fail('Mobile asset manifest', 'Could not read required files array');
