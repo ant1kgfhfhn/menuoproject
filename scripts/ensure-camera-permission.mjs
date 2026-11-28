@@ -25,3 +25,20 @@ if (!/android\.permission\.CAMERA/.test(manifest)) {
 } else {
   console.log('CAMERA permission already exists in AndroidManifest.xml.');
 }
+
+const deepLinkFilter = `            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.menuo.qr" android:host="auth" android:path="/callback" />
+            </intent-filter>
+`;
+if (!manifest.includes('android:scheme="com.menuo.qr"')) {
+  const activityEnd = manifest.indexOf('</activity>');
+  if (activityEnd < 0) throw new Error('MainActivity closing tag not found in AndroidManifest.xml.');
+  manifest = manifest.slice(0, activityEnd) + deepLinkFilter + manifest.slice(activityEnd);
+  await writeFile(manifestPath, manifest, 'utf8');
+  console.log('Added MENUO OAuth deep link to AndroidManifest.xml.');
+} else {
+  console.log('MENUO OAuth deep link already exists in AndroidManifest.xml.');
+}
