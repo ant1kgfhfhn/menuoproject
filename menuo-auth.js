@@ -23,19 +23,55 @@
 }
 async function ensureSession(){const c=sb();if(!c)return null;const {data:{session}}=await c.auth.getSession();if(session?.user){syncLocalUser(session.user);await hydrateProfile(session.user);await persistTermsMetadata(c)}return session}
   function addSocialButtons(){const submit=document.getElementById('authSubmit');if(!submit||document.getElementById('menuoSocial'))return;const box=document.createElement('div');box.id='menuoSocial';box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin:18px 0;color:#69756e;font-size:12px"><span style="height:1px;background:#e3e9e5;flex:1"></span><span>или</span><span style="height:1px;background:#e3e9e5;flex:1"></span></div><div style="display:grid;grid-template-columns:1fr;gap:9px"><button type="button" id="menuoGoogle" class="secondary" style="width:100%">G&nbsp; Продолжить с Google</button></div><button type="button" id="menuoMagic" class="textbtn" style="display:block;margin:13px auto 0">Получить ссылку на email</button>`;submit.insertAdjacentElement('afterend',box);box.querySelector('#menuoGoogle').onclick=()=>oauth('google');box.querySelector('#menuoMagic').onclick=magicLink}
+  function isNativeAndroid(){return !!(window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android')}
+  function nativePlugin(name){return window.Capacitor?.Plugins?.[name]||null}
+  async function handleNativeAuthUrl(rawUrl){
+    try{
+      const url=new URL(rawUrl);
+      if(url.protocol!=='com.menuo.qr:'||url.hostname!=='auth'||url.pathname!=='/callback')return false;
+      const after=url.searchParams.get('after');
+      if(['owner','home','subscription'].includes(after))window.__MENUO_AUTH_AFTER=after;
+      const error=url.searchParams.get('error_description')||url.searchParams.get('error');
+      if(error){notice(decodeURIComponent(error.replace(/\+/g,' ')));return true}
+      const code=url.searchParams.get('code');
+      if(!code){notice('Не удалось завершить вход через Google. Попробуйте ещё раз.');return true}
+      const c=sb();
+      if(!c)return false;
+      const {error:exchangeError}=await c.auth.exchangeCodeForSession(code);
+      if(exchangeError){notice(exchangeError.message||'Не удалось завершить вход.');return true}
+      try{await nativePlugin('Browser')?.close?.()}catch(_){}
+      const session=await ensureSession();
+      if(session?.user)finishAuth();
+      return true;
+    }catch(e){console.warn('MENUO native OAuth callback failed',e);return false}
+  }
+  async function setupNativeOAuth(){
+    if(!isNativeAndroid())return;
+    const app=nativePlugin('App');
+    if(!app?.addListener)return;
+    await app.addListener('appUrlOpen',({url})=>{handleNativeAuthUrl(url)});
+    try{const launch=await app.getLaunchUrl?.();if(launch?.url)await handleNativeAuthUrl(launch.url)}catch(e){console.warn('MENUO launch URL check failed',e)}
+  }
   async function oauth(provider){
  if(!document.getElementById('acceptTerms')?.checked)return notice('Для входа через Google, если создаётся новый аккаунт, сначала прими условия использования и ознакомься с политикой конфиденциальности.');
  try{sessionStorage.setItem('menuo:termsAcceptedAt',new Date().toISOString())}catch(_){}
  const c=sb();if(!c)return notice('Система авторизации ещё загружается. Попробуйте через секунду.');
  const after=window.__MENUO_AUTH_AFTER||'home';
- const redirectTo=SITE+'?oauth=1&after='+encodeURIComponent(after);
+ const native=isNativeAndroid();
+ const redirectTo=native?'com.menuo.qr://auth/callback?after='+encodeURIComponent(after):SITE+'?oauth=1&after='+encodeURIComponent(after);
  const options={redirectTo};
+ if(native)options.skipBrowserRedirect=true;
  if(provider==='google')options.scopes='https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
  const buttons=[document.getElementById('menuoGoogle'),document.getElementById('menuoApple')].filter(Boolean);buttons.forEach(b=>{b.disabled=true;b.dataset.oldText=b.textContent;b.textContent='Открываем…'});
- const {error}=await c.auth.signInWithOAuth({provider,options});
+ const {data,error}=await c.auth.signInWithOAuth({provider,options});
  if(error){buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});
    if(error.code==='provider_disabled'||/provider is not enabled/i.test(error.message||''))return notice(`Вход через ${provider==='google'?'Google':'Apple'} пока не включён в Supabase. Нужно включить провайдер и добавить его Client ID/Secret.`);
-   notice(error.message||'Не удалось открыть вход.')
+   return notice(error.message||'Не удалось открыть вход.')
+ }
+ if(native){
+   const browser=nativePlugin('Browser');
+   if(!data?.url||!browser?.open){buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});return notice('Не удалось открыть браузер авторизации в приложении.')}
+   try{await browser.open({url:data.url})}catch(e){buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||b.textContent});notice(e.message||'Не удалось открыть браузер авторизации.')}
  }
 }
   async function magicLink(){clearNotice();if(!document.getElementById('acceptTerms')?.checked)return notice('Для входа по email-ссылке, если создаётся новый аккаунт, прими условия использования и ознакомься с политикой конфиденциальности.');const email=document.getElementById('authEmail').value.trim().toLowerCase();try{sessionStorage.setItem('menuo:termsAcceptedAt',new Date().toISOString())}catch(_){}if(!/^\S+@\S+\.\S+$/.test(email))return notice('Сначала укажите email.');const c=sb();if(!c)return notice('Система авторизации ещё загружается.');const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:SITE,data:{terms_accepted_at: new Date().toISOString(),terms_version:'2026-10-23'}}});if(error){if(error.code==='over_email_send_rate_limit'||/rate limit/i.test(error.message||''))return notice('Письма временно ограничены Supabase. Подождите до 1 часа или подключите собственный SMTP для MENUO.');return notice(error.message)}notice('Ссылка для входа отправлена на email. Проверьте почту и папку «Спам».')}
@@ -52,6 +88,6 @@ async function ensureSession(){const c=sb();if(!c)return null;const {data:{sessi
    // Restore the intended destination only after Supabase has hydrated the OAuth session.
    setTimeout(async()=>{const session=await ensureSession();if(session?.user)finishAuth()},700);
  }
- const oldOpenAuth=window.openAuth;window.openAuth=function(mode='login',after='home'){window.__MENUO_AUTH_MODE=mode;window.__MENUO_AUTH_AFTER=after;if(typeof oldOpenAuth==='function')oldOpenAuth(mode,after);else show('auth');addSocialButtons()};window.submitAuth=submit;window.resetPassword=reset;window.openOwner=async function(){const s=await ensureSession();if(s?.user){try{if(typeof window.MENUO_HYDRATE==='function')await window.MENUO_HYDRATE()}catch(e){console.warn('MENUO owner hydration failed',e)}show('owner');return}window.openAuth('login','owner')};window.openProfile=async function(){const s=await ensureSession();if(s?.user){show('userProfile');return}window.openAuth('login','home')};window.openSubscription=async function(){const s=await ensureSession();if(s?.user){show('subscription');return}window.openAuth('login','home')};window.logout=async function(){const c=sb();if(c)await c.auth.signOut();const s=localState();if(s){s.session=null;s.activeRestaurantId=null;(s.users||[]).forEach(u=>{if(u&&u.passwordHash)delete u.passwordHash});saveLocal()}show('home',{skipHistory:true})};const c=sb();if(c){c.auth.onAuthStateChange((event,session)=>{if(session?.user){syncLocalUser(session.user);if(event!=='INITIAL_SESSION')setTimeout(()=>hydrateProfile(session.user).catch(e=>console.warn('MENUO profile sync failed',e)),0);setTimeout(()=>persistTermsMetadata(c),0)}if(event==='PASSWORD_RECOVERY')setTimeout(recoveryScreen,0)});ensureSession()}if(new URLSearchParams(location.search).get('auth')==='recovery')setTimeout(()=>{if(sb())recoveryScreen()},500)}
+ const oldOpenAuth=window.openAuth;window.openAuth=function(mode='login',after='home'){window.__MENUO_AUTH_MODE=mode;window.__MENUO_AUTH_AFTER=after;if(typeof oldOpenAuth==='function')oldOpenAuth(mode,after);else show('auth');addSocialButtons()};window.submitAuth=submit;window.resetPassword=reset;window.openOwner=async function(){const s=await ensureSession();if(s?.user){try{if(typeof window.MENUO_HYDRATE==='function')await window.MENUO_HYDRATE()}catch(e){console.warn('MENUO owner hydration failed',e)}show('owner');return}window.openAuth('login','owner')};window.openProfile=async function(){const s=await ensureSession();if(s?.user){show('userProfile');return}window.openAuth('login','home')};window.openSubscription=async function(){const s=await ensureSession();if(s?.user){show('subscription');return}window.openAuth('login','home')};window.logout=async function(){const c=sb();if(c)await c.auth.signOut();const s=localState();if(s){s.session=null;s.activeRestaurantId=null;(s.users||[]).forEach(u=>{if(u&&u.passwordHash)delete u.passwordHash});saveLocal()}show('home',{skipHistory:true})};const c=sb();if(c){c.auth.onAuthStateChange(async(event,session)=>{if(session?.user){syncLocalUser(session.user);if(event!=='INITIAL_SESSION')await hydrateProfile(session.user);setTimeout(()=>persistTermsMetadata(c),0)}if(event==='PASSWORD_RECOVERY')recoveryScreen()});ensureSession();setupNativeOAuth().catch(e=>console.warn('MENUO native OAuth setup failed',e))}if(new URLSearchParams(location.search).get('auth')==='recovery')setTimeout(()=>{if(sb())recoveryScreen()},500)}
   const timer=setInterval(()=>{if(sb()){clearInterval(timer);patch()}},50);setTimeout(()=>{if(!sb())clearInterval(timer)},15000)
 })();
