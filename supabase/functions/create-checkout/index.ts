@@ -39,8 +39,9 @@ Deno.serve(async req=>{
     const {data:{user},error}=await supabase.auth.getUser(token);
     if(error||!user)return new Response(JSON.stringify({error:"Unauthorized"}),{status:401,headers:{...cors,"Content-Type":"application/json"}});
     stage="input";
-    const {planId,promoCode,confirmSeparatePurchase=false}=await req.json();
+    const {planId,billingInterval="month",promoCode,confirmSeparatePurchase=false}=await req.json();
     if(!["pro","business"].includes(String(planId)))throw new Error("Invalid plan");
+    if(!["month","year"].includes(String(billingInterval)))throw new Error("Invalid billing interval");
 
     stage="load_plan";
     const {data:plan,error:planError}=await supabase.from("plans").select("*").eq("id",planId).single();
@@ -196,9 +197,9 @@ Deno.serve(async req=>{
       line_items:[{
         price_data:{
           currency:"eur",
-          product_data:{name:"MENUO "+plan.name,metadata:{menuo_plan_id:plan.id}},
-          unit_amount:Number(plan.price_monthly_cents),
-          recurring:{interval:"month"}
+          product_data:{name:"MENUO "+plan.name+(billingInterval==="year"?" — Annual":" — Monthly"),metadata:{menuo_plan_id:plan.id,billing_interval:billingInterval}},
+          unit_amount:billingInterval==="year"?(String(planId)==="pro"?3599:7199):Number(plan.price_monthly_cents),
+          recurring:{interval:billingInterval}
         },
         quantity:1
       }],
@@ -209,6 +210,7 @@ Deno.serve(async req=>{
       metadata:{
         supabase_user_id:user.id,
         plan_id:plan.id,
+        billing_interval:billingInterval,
         promo_code:String(promoCode||"").trim().toUpperCase(),
         ...(previousSubscriptionForPurchase?{
           purchase_mode:"separate_paid_subscription",
@@ -219,6 +221,7 @@ Deno.serve(async req=>{
       subscription_data:{metadata:{
         supabase_user_id:user.id,
         plan_id:plan.id,
+        billing_interval:billingInterval,
         promo_code:String(promoCode||"").trim().toUpperCase(),
         ...(previousSubscriptionForPurchase?{
           purchase_mode:"separate_paid_subscription",
