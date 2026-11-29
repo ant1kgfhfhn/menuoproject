@@ -30,6 +30,56 @@
 .qr-code-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
 .qr-code-row .qr-code-actions{gap:8px}
 @media(max-width:380px){.restaurant-manage-actions{grid-template-columns:1fr 1fr}.qr-code-row>img{width:78px;height:78px}}
+
+/* Responsive billing-period selector: prevent translated labels from overflowing */
+#menuoBillingPeriodCard{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,2.7fr);
+ align-items:center;
+ column-gap:12px;
+ row-gap:8px;
+ text-align:center!important;
+ min-width:0;
+}
+#menuoBillingPeriodCard>b{
+ min-width:0;
+ margin:0!important;
+ line-height:1.25;
+ overflow-wrap:anywhere;
+}
+#menuoBillingPeriodCard>[role="group"]{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:7px!important;
+ width:100%;
+ min-width:0;
+ box-sizing:border-box;
+}
+#menuoBillingPeriodCard>[role="group"]>button{
+ min-width:0;
+ width:100%;
+ max-width:100%;
+ min-height:48px;
+ padding:9px 6px!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ line-height:1.2;
+ font-size:clamp(12px,3.2vw,15px);
+}
+#menuoBillingPeriodCard>#billingPeriodHint{
+ grid-column:1/-1;
+ min-width:0;
+ margin-top:0!important;
+ text-align:center;
+ line-height:1.35;
+ overflow-wrap:anywhere;
+}
+@media(max-width:390px){
+ #menuoBillingPeriodCard{grid-template-columns:minmax(0,1fr);row-gap:10px}
+ #menuoBillingPeriodCard>b{max-width:none}
+ #menuoBillingPeriodCard>#billingPeriodHint{grid-column:1}
+}
 </style>
 <script src="menuo-auth.js?v=20261029-promotions-targets1" defer></script>
 <script src="menuo-backend.js?v=20261029-promotions-targets1" defer></script>
