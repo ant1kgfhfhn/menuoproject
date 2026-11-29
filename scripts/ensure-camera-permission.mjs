@@ -17,10 +17,10 @@ if (!/<manifest\b/.test(manifest)) {
 
 // Google Play Billing permission is required for subscription products.
 const billingPermission = '<uses-permission android:name="com.android.vending.BILLING" />';
-if (!/android:name="com\\.android\\.vending\\.BILLING"/.test(manifest)) {
+if (!/android:name="com\.android\.vending\.BILLING"/.test(manifest)) {
   manifest = manifest.replace(
-    /(<manifest\\b[^>]*>)/,
-    '$1\\n    ' + billingPermission
+    /(<manifest\b[^>]*>)/,
+    '$1\n    ' + billingPermission
   );
 }
 
