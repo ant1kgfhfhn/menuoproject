@@ -15,6 +15,15 @@ if (!/<manifest\b/.test(manifest)) {
   throw new Error('AndroidManifest.xml is missing its <manifest> root element.');
 }
 
+// Google Play Billing permission is required for subscription products.
+const billingPermission = '<uses-permission android:name="com.android.vending.BILLING" />';
+if (!/android:name="com\\.android\\.vending\\.BILLING"/.test(manifest)) {
+  manifest = manifest.replace(
+    /(<manifest\\b[^>]*>)/,
+    '$1\\n    ' + billingPermission
+  );
+}
+
 // Keep camera access optional for devices without camera hardware.
 const cameraFeature = '<uses-feature android:name="android.hardware.camera" android:required="false" />';
 const cameraFeaturePattern = /<uses-feature\b(?=[^>]*android:name="android\.hardware\.camera")[^>]*\/?\s*>/;
