@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { build } from 'esbuild';
 
 const root = process.cwd();
 const out = resolve(root, 'www');
@@ -50,75 +51,106 @@ const mobileBillingGuard = `
 (() => {
   'use strict';
   window.MENUO_MOBILE_APP = true;
-
-  const copy = {
-    ru: 'Здесь можно выбрать месячную или годовую цену. Оплата через Google Play появится после интеграции Billing. Активная подписка продолжает действовать.',
-    de: 'Hier kannst du monatliche oder jährliche Preise auswählen. Google-Play-Zahlung folgt nach der Billing-Integration. Bestehende Abos bleiben aktiv.',
-    en: 'Choose monthly or yearly pricing here. Checkout will be enabled after Google Play Billing is integrated. Existing subscriptions remain active.',
-    uk: 'Тут можна вибрати місячну або річну ціну. Оплата через Google Play з’явиться після інтеграції Billing. Чинна підписка продовжує діяти.'
-  };
-
-  const selectedLanguage = typeof state !== 'undefined' && state?.language
-    ? state.language
-    : (document.documentElement.lang || navigator.language || 'ru');
-  const language = String(selectedLanguage).slice(0, 2).toLowerCase();
-  let note = document.getElementById('menuo-mobile-billing-note');
-  if (!note) {
+  const language = String((typeof state !== 'undefined' && state?.language) || document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
+  const note = document.getElementById('menuo-mobile-billing-note') || (() => {
     const anchor = document.getElementById('subscriptionNotice');
-    if (anchor) {
-      note = document.createElement('div');
-      note.id = 'menuo-mobile-billing-note';
-      note.className = 'notice';
-      note.setAttribute('role', 'status');
-      anchor.insertAdjacentElement('afterend', note);
-    }
-  }
-  if (note) {
-    note.textContent = copy[language] || copy.en;
-    note.hidden = false;
-  }
-
-  ['chooseProPlan', 'chooseBusinessPlan'].forEach((id) => {
-    const button = document.getElementById(id);
-    if (!button) return;
-    button.disabled = true;
-    button.textContent = language === 'de' ? 'In der App nicht verfügbar'
-      : language === 'en' ? 'Unavailable in app'
-      : language === 'uk' ? 'Недоступно в застосунку'
-      : 'Недоступно в приложении';
-    button.setAttribute('aria-disabled', 'true');
-    const planCard = button.closest('.menu-card');
-    const price = planCard?.querySelector('.price-large');
-    // Keep monthly/yearly prices visible while native Play Billing is being integrated.
-  });
-
-  const promo = document.getElementById('promoCode')?.closest('.menu-card');
-  if (promo) promo.hidden = true;
-
-  document.querySelectorAll('#subscription .notice').forEach((element) => {
-    if (element.textContent.includes('Оплата проходит через Stripe')) {
-      element.hidden = true;
-    }
-  });
-
-  // Keep a runtime guard as well as disabled controls: inline handlers or
-  // accidental future UI changes must not start a Stripe Checkout from Android.
-  window.startCheckout = async function menuoBlockedMobileCheckout() {
-    if (note) {
-      note.hidden = false;
-      note.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    return false;
+    if (!anchor) return null;
+    const el = document.createElement('div');
+    el.id = 'menuo-mobile-billing-note';
+    el.className = 'notice';
+    el.setAttribute('role', 'status');
+    anchor.insertAdjacentElement('afterend', el);
+    return el;
+  })();
+  const messages = {
+    en: 'Payments are processed securely by Google Play. Your plan is activated after Google confirms the purchase.',
+    de: 'Zahlungen werden sicher über Google Play abgewickelt. Dein Tarif wird nach Bestätigung durch Google aktiviert.',
+    ru: 'Оплата проходит через Google Play. Тариф активируется после подтверждения покупки Google.',
+    uk: 'Оплата проходить через Google Play. Тариф активується після підтвердження покупки Google.'
   };
+  if (note) { note.textContent = messages[language] || messages.en; note.hidden = false; }
+
+  const setStatus = (message) => {
+    const out = document.getElementById('promoStatus');
+    if (out) out.textContent = message;
+    else if (note) note.textContent = message;
+  };
+  window.startCheckout = async (planId) => {
+    const button = document.getElementById(planId === 'pro' ? 'chooseProPlan' : 'chooseBusinessPlan');
+    if (button) button.disabled = true;
+    try {
+      if (!window.MENUO_NATIVE_BILLING) throw new Error('Billing ещё загружается. Повторите попытку.');
+      setStatus('Открываем Google Play…');
+      const interval = window.MENUO_BILLING_INTERVAL === 'year' ? 'yearly' : 'monthly';
+      const result = await window.MENUO_NATIVE_BILLING.purchase(planId, interval);
+      if (!result?.verified || !result?.entitled) throw new Error('Google Play не подтвердил подписку.');
+      if (typeof window.renderSubscription === 'function') await window.renderSubscription();
+      if (note) { note.textContent = 'Оплата подтверждена. Тариф ' + String(result.planId || planId).toUpperCase() + ' активирован.'; note.hidden = false; }
+      setStatus('Покупка подтверждена.');
+    } catch (error) {
+      if (error?.code !== 'USER_CANCELED') setStatus(error?.message || 'Не удалось выполнить покупку.');
+    } finally { if (button) button.disabled = false; }
+  };
+
+  const initialize = async () => {
+    try {
+      if (!window.MENUO_NATIVE_BILLING) throw new Error('Native billing bridge not loaded');
+      const products = await window.MENUO_NATIVE_BILLING.initialize();
+      const interval = window.MENUO_BILLING_INTERVAL === 'year' ? 'yearly' : 'monthly';
+      for (const plan of ['pro', 'business']) {
+        const productId = plan === 'pro' ? 'menuo_pro' : 'menuo_business';
+        for (const [period, suffix] of [['monthly', 'month'], ['yearly', 'year']]) {
+          const product = products.find((item) => item.planIdentifier === productId && item.identifier === period);
+          if (product) {
+            const target = document.getElementById(plan === 'pro' ? 'proPlanPrice' : 'businessPlanPrice');
+            if (target && period === interval) target.textContent = product.priceString + '/' + suffix;
+          }
+        }
+        const button = document.getElementById(plan === 'pro' ? 'chooseProPlan' : 'chooseBusinessPlan');
+        if (button) { button.disabled = false; button.textContent = 'Get ' + plan.toUpperCase(); button.setAttribute('aria-disabled', 'false'); }
+      }
+      const restore = document.createElement('button');
+      restore.type = 'button'; restore.className = 'secondary'; restore.style.marginTop = '12px';
+      restore.textContent = language === 'de' ? 'Käufe wiederherstellen' : language === 'ru' ? 'Восстановить покупки' : 'Restore purchases';
+      restore.onclick = async () => {
+        restore.disabled = true;
+        try {
+          const items = await window.MENUO_NATIVE_BILLING.restore();
+          if (typeof window.renderSubscription === 'function') await window.renderSubscription();
+          setStatus(items.length ? 'Покупки восстановлены.' : 'Активных покупок не найдено.');
+        } catch (error) { setStatus(error?.message || 'Не удалось восстановить покупки.'); }
+        finally { restore.disabled = false; }
+      };
+      document.getElementById('subscriptionNotice')?.insertAdjacentElement('afterend', restore);
+      if (note) note.textContent = messages[language] || messages.en;
+    } catch (error) {
+      for (const id of ['chooseProPlan', 'chooseBusinessPlan']) {
+        const button = document.getElementById(id);
+        if (button) { button.disabled = true; button.textContent = language === 'de' ? 'Nicht verfügbar' : language === 'ru' ? 'Загрузка тарифов…' : 'Loading plans…'; }
+      }
+      if (note) note.textContent = error?.message || messages.en;
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  else initialize();
 })();
 </script>`;
 
 if (!indexHtml.includes('</body>')) {
   throw new Error('MENUO index.html has no closing </body> element.');
 }
+await build({
+  entryPoints: [resolve(root, 'native-purchases-entry.js')],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: ['es2022'],
+  outfile: resolve(out, 'menuo-native-purchases.js'),
+  minify: true
+});
 const mobileIndexHtml = indexHtml
   .replace('<head>', '<head>' + mobileRuntimeFlag + String.fromCharCode(10) + mobileNavigationStyles + String.fromCharCode(10))
-  .replace('</body>', mobileBillingGuard + String.fromCharCode(10) + '</body>');
+  .replace('</body>', '<script src="/menuo-native-purchases.js"></script>' + String.fromCharCode(10) + mobileBillingGuard + String.fromCharCode(10) + '</body>');
 await writeFile(indexPath, mobileIndexHtml, 'utf8');
 
 console.log(`MENUO mobile web assets prepared in ${out} (${files.length} files) with native navigation styles.`);
