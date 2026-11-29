@@ -81,7 +81,7 @@ const mobileBillingGuard = `
     try {
       if (!window.MENUO_NATIVE_BILLING) throw new Error('Billing ещё загружается. Повторите попытку.');
       setStatus('Открываем Google Play…');
-      const interval = window.MENUO_BILLING_INTERVAL === 'year' ? 'yearly' : 'monthly';
+      const interval = (typeof MENUO_BILLING_INTERVAL !== 'undefined' && MENUO_BILLING_INTERVAL === 'year') ? 'yearly' : 'monthly';
       const result = await window.MENUO_NATIVE_BILLING.purchase(planId, interval);
       if (!result?.verified || !result?.entitled) throw new Error('Google Play не подтвердил подписку.');
       if (typeof window.renderSubscription === 'function') await window.renderSubscription();
