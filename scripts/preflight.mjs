@@ -73,6 +73,13 @@ else {
   if (!required.includes('index.html')) fail('Mobile entrypoint', 'index.html is not copied to www');
   if (!required.includes('menuo-visitor-fix.js')) fail('Mobile scanner runtime', 'menuo-visitor-fix.js is not copied to www');
 }
+
+const packageJson = JSON.parse(await read('package.json') || '{}');
+if (packageJson.dependencies?.['@capgo/native-purchases']) ok('Google Play Billing plugin dependency configured');
+else fail('Google Play Billing plugin dependency', 'Missing @capgo/native-purchases dependency');
+const manifestScript = await read('scripts/ensure-camera-permission.mjs');
+if (manifestScript.includes('com.android.vending.BILLING')) ok('Google Play Billing manifest permission configured');
+else fail('Google Play Billing manifest permission', 'Missing com.android.vending.BILLING permission injection');
 for (const path of ['scripts/build-mobile.mjs', 'scripts/ensure-camera-permission.mjs']) {
   const result = spawnSync(process.execPath, ['--check', path], { cwd: root, encoding: 'utf8' });
   if (result.status === 0) ok('Node module syntax: ' + path);
