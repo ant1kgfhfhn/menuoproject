@@ -142,7 +142,14 @@
       <button type="button" class="secondary" onclick="closePlanPurchaseConfirm()">Cancel</button>
     </div>
   </div>
-</div><div class="menu-card plan"><div class="plan-badge">F</div><div style="flex:1"><b>FREE</b><div class="price-large">€0</div><div class="mutedline">10 dishes · 1 restaurant · 1 QR code · basic menu</div><button class="primary hidden" id="chooseFreePlan" style="margin-top:12px" onclick="chooseFreePlan()">Switch to FREE</button></div></div><div class="menu-card plan"><div class="plan-badge">P</div><div style="flex:1"><b>PRO</b><div class="price-large">€4.99/month</div><div class="mutedline">2 restaurants · unlimited dishes · 2 QR codes · allergens · menu languages · analytics</div><button class="primary" id="chooseProPlan" style="margin-top:12px" onclick="startCheckout('pro')">Get PRO</button></div></div><div class="menu-card plan"><div class="plan-badge">B</div><div style="flex:1"><b>BUSINESS</b><div class="price-large">€9.99/month</div><div class="mutedline">Unlimited restaurants, dishes, and QR codes · allergens · languages · analytics · promotions and discounts</div><button class="primary" id="chooseBusinessPlan" style="margin-top:12px" onclick="startCheckout('business')">Get BUSINESS</button></div></div><div class="menu-card"><div style="flex:1"><b>Promo code</b><div class="mutedline">If you have a personal discount code, enter it before checkout.</div><div style="display:flex;gap:8px;margin-top:10px"><input id="promoCode" placeholder="Например MENUO20" autocomplete="off" style="flex:1;border:1px solid #dce4df;border-radius:13px;padding:13px;text-transform:uppercase"><button class="mini" onclick="checkPromo()">Validate</button></div><div id="promoStatus" class="mutedline" style="margin-top:8px"></div></div></div><div class="notice">Payments are processed by Stripe. Your plan is activated only after payment is confirmed.</div><div class="legal-links"><div class="eyebrow">Юридическая информация</div><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/widerruf.html" target="_blank" rel="noopener">Right of withdrawal ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Impressum ↗</a></div><div class="menu-card hidden" id="subscriptionCancelCard"><div style="flex:1"><b id="subscriptionCancelTitle">Cancel subscription</b><div class="mutedline" id="subscriptionCancelHint">Cancel автопродления. Текущий оплаченный период останется доступным.</div><button class="danger" id="subscriptionCancelButton" style="margin-top:12px;width:100%" onclick="cancelSubscription()">Отменить подписку</button></div></div></section>
+</div><div class="menu-card plan"><div class="plan-badge">F</div><div style="flex:1"><b>FREE</b><div class="price-large">€0</div><div class="mutedline">10 dishes · 1 restaurant · 1 QR code · basic menu</div><button class="primary hidden" id="chooseFreePlan" style="margin-top:12px" onclick="chooseFreePlan()">Switch to FREE</button></div></div><div class="menu-card" id="menuoBillingPeriodCard" data-no-translate translate="no" style="text-align:center">
+<b style="display:block;margin-bottom:10px">Choose your billing period</b>
+<div role="group" aria-label="Billing period" style="display:flex;gap:8px;background:#f1f5f2;border-radius:14px;padding:5px">
+<button type="button" id="billingMonthly" class="primary" style="flex:1" aria-pressed="true" onclick="setBillingInterval('month')">Monthly</button>
+<button type="button" id="billingYearly" class="secondary" style="flex:1" aria-pressed="false" onclick="setBillingInterval('year')">Yearly · Save 40%</button>
+</div><div id="billingPeriodHint" class="mutedline" style="margin-top:9px">Pay monthly. Switch to yearly and save up to 40%.</div></div>
+<div class="menu-card plan"><div class="plan-badge">P</div><div style="flex:1"><b>PRO</b><div class="price-large" id="proPlanPrice">€4.99/month</div><div class="mutedline" id="proPlanSavings"></div><div class="mutedline">2 restaurants · unlimited dishes · 2 QR codes · allergens · menu languages · analytics</div><button class="primary" id="chooseProPlan" style="margin-top:12px" onclick="startCheckout('pro')">Get PRO</button></div></div>
+<div class="menu-card plan"><div class="plan-badge">B</div><div style="flex:1"><b>BUSINESS</b><div class="price-large" id="businessPlanPrice">€9.99/month</div><div class="mutedline" id="businessPlanSavings"></div><div class="mutedline">Unlimited restaurants, dishes, and QR codes · allergens · languages · analytics · promotions and discounts</div><button class="primary" id="chooseBusinessPlan" style="margin-top:12px" onclick="startCheckout('business')">Get BUSINESS</button></div></div><div class="menu-card"><div style="flex:1"><b>Promo code</b><div class="mutedline">If you have a personal discount code, enter it before checkout.</div><div style="display:flex;gap:8px;margin-top:10px"><input id="promoCode" placeholder="Например MENUO20" autocomplete="off" style="flex:1;border:1px solid #dce4df;border-radius:13px;padding:13px;text-transform:uppercase"><button class="mini" onclick="checkPromo()">Validate</button></div><div id="promoStatus" class="mutedline" style="margin-top:8px"></div></div></div><div class="notice">Payments are processed by Stripe. Your plan is activated only after payment is confirmed.</div><div class="legal-links"><div class="eyebrow">Юридическая информация</div><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/widerruf.html" target="_blank" rel="noopener">Right of withdrawal ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Impressum ↗</a></div><div class="menu-card hidden" id="subscriptionCancelCard"><div style="flex:1"><b id="subscriptionCancelTitle">Cancel subscription</b><div class="mutedline" id="subscriptionCancelHint">Cancel автопродления. Текущий оплаченный период останется доступным.</div><button class="danger" id="subscriptionCancelButton" style="margin-top:12px;width:100%" onclick="cancelSubscription()">Отменить подписку</button></div></div></section>
 
 <div class="language-tray hidden" id="languageTray" data-no-translate translate="no"><input id="languageSearch" type="search" placeholder="Search languages" oninput="renderLanguages()"><div class="language-list" id="languageList"></div></div>
 <nav class="global-nav"><button onclick="show('home')"><svg class="icon-svg nav-icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></svg>Home</button><button onclick="openSubscription()"><span class="plan-icon" id="navPlan">F</span><span id="navPlanText">FREE</span></button><button onclick="openProfile()"><svg class="icon-svg nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4 3.2-6 8-6s7.3 2 8 6"/></svg><span id="navProfile">Profile</span></button></nav>
@@ -1000,14 +1007,30 @@ function closePlanPurchaseConfirm(){
   if(status&&status.textContent==='Ожидается подтверждение покупки.')status.textContent='';
   pendingSeparatePlanPurchase=null;
 }
+let MENUO_BILLING_INTERVAL='month';
+function setBillingInterval(interval){
+ MENUO_BILLING_INTERVAL=interval==='year'?'year':'month';
+ const annual=MENUO_BILLING_INTERVAL==='year';
+ const m=document.getElementById('billingMonthly'),y=document.getElementById('billingYearly');
+ if(m){m.className=annual?'secondary':'primary';m.setAttribute('aria-pressed',String(!annual));}
+ if(y){y.className=annual?'primary':'secondary';y.setAttribute('aria-pressed',String(annual));}
+ const pro=document.getElementById('proPlanPrice'),biz=document.getElementById('businessPlanPrice');
+ const ps=document.getElementById('proPlanSavings'),bs=document.getElementById('businessPlanSavings');
+ if(pro)pro.textContent=annual?'€35.99/year':'€4.99/month';
+ if(biz)biz.textContent=annual?'€71.99/year':'€9.99/month';
+ if(ps)ps.textContent=annual?'Save €23.89/year (39.9% off) · only €3.00/month':'';
+ if(bs)bs.textContent=annual?'Save €47.89/year (39.9% off) · only €6.00/month':'';
+ const hint=document.getElementById('billingPeriodHint');
+ if(hint)hint.textContent=annual?'Best value: pay once a year and save about 40% compared with monthly billing.':'Pay monthly. Switch to yearly and save about 40%.';
+}
 async function confirmPlanPurchaseAndCheckout(){
   const purchase=pendingSeparatePlanPurchase;
   if(!purchase)return;
   closePlanPurchaseConfirm();
-  await startCheckout(purchase.targetPlan,true);
+  await startCheckout(purchase.targetPlan,true,MENUO_BILLING_INTERVAL);
 }
 
-async function startCheckout(planId,confirmSeparatePurchase=false){
+async function startCheckout(planId,confirmSeparatePurchase=false,billingInterval=MENUO_BILLING_INTERVAL){
   const out=document.getElementById('promoStatus');
   const button=document.getElementById(planId==='pro'?'chooseProPlan':'chooseBusinessPlan');
   const setStatus=(msg)=>{if(out)out.textContent=msg;};
@@ -1040,7 +1063,7 @@ async function startCheckout(planId,confirmSeparatePurchase=false){
     }
     const promo=document.getElementById('promoCode')?.value.trim().toUpperCase()||'';
     const q=await Promise.race([
-      sb.functions.invoke('create-checkout',{body:{planId,promoCode:promo,confirmSeparatePurchase:!!confirmSeparatePurchase}}),
+      sb.functions.invoke('create-checkout',{body:{planId,billingInterval,promoCode:promo,confirmSeparatePurchase:!!confirmSeparatePurchase}}),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('Сервер оплаты не ответил за 15 секунд.')),15000))
     ]);
     if(q?.error)throw q.error;
