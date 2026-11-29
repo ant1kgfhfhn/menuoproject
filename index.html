@@ -142,7 +142,7 @@
       <button type="button" class="secondary" onclick="closePlanPurchaseConfirm()">Cancel</button>
     </div>
   </div>
-</div><div class="menu-card plan"><div class="plan-badge">F</div><div style="flex:1"><b>FREE</b><div class="price-large">€0</div><div class="mutedline">10 dishes · 1 restaurant · 1 QR code · basic menu</div><button class="primary hidden" id="chooseFreePlan" style="margin-top:12px" onclick="chooseFreePlan()">Switch to FREE</button></div></div><div class="menu-card" id="menuoBillingPeriodCard" data-no-translate translate="no" style="text-align:center">
+</div><div class="menu-card plan"><div class="plan-badge">F</div><div style="flex:1"><b>FREE</b><div class="price-large">€0</div><div class="mutedline">10 dishes · 1 restaurant · 1 QR code · basic menu</div><button class="primary hidden" id="chooseFreePlan" style="margin-top:12px" onclick="chooseFreePlan()">Switch to FREE</button></div></div><div class="menu-card" id="menuoBillingPeriodCard" style="text-align:center">
 <b style="display:block;margin-bottom:10px">Choose your billing period</b>
 <div role="group" aria-label="Billing period" style="display:flex;gap:8px;background:#f1f5f2;border-radius:14px;padding:5px">
 <button type="button" id="billingMonthly" class="primary" style="flex:1" aria-pressed="true" onclick="setBillingInterval('month')">Monthly</button>
@@ -1008,20 +1008,35 @@ function closePlanPurchaseConfirm(){
   pendingSeparatePlanPurchase=null;
 }
 let MENUO_BILLING_INTERVAL='month';
+const MENUO_BILLING_COPY={
+ en:{month:'month',year:'year',pro:'Save €23.89/year (39.9% off) · only €3.00/month',business:'Save €47.89/year (39.9% off) · only €6.00/month',annualHint:'Best value: pay once a year and save about 40% compared with monthly billing.',monthlyHint:'Pay monthly. Switch to yearly and save about 40%.'},
+ de:{month:'Monat',year:'Jahr',pro:'23,89 €/Jahr sparen (39,9 %) · nur 3,00 €/Monat',business:'47,89 €/Jahr sparen (39,9 %) · nur 6,00 €/Monat',annualHint:'Bestes Angebot: einmal jährlich zahlen und etwa 40 % gegenüber der monatlichen Zahlung sparen.',monthlyHint:'Monatlich zahlen oder zum Jahresabo wechseln und etwa 40 % sparen.'},
+ ru:{month:'мес.',year:'год',pro:'Экономия 23,89 €/год (39,9 %) · всего 3,00 €/мес.',business:'Экономия 47,89 €/год (39,9 %) · всего 6,00 €/мес.',annualHint:'Выгоднее всего: оплата за год сразу — экономия около 40 % по сравнению с помесячной оплатой.',monthlyHint:'Оплата каждый месяц. Переключитесь на годовую подписку и сэкономьте около 40 %.'},
+ uk:{month:'міс.',year:'рік',pro:'Економія 23,89 €/рік (39,9 %) · лише 3,00 €/міс.',business:'Економія 47,89 €/рік (39,9 %) · лише 6,00 €/міс.',annualHint:'Найвигідніше: оплатіть за рік і заощадьте близько 40 % порівняно з помісячною оплатою.',monthlyHint:'Щомісячна оплата. Перейдіть на річну підписку та заощаджуйте близько 40 %.'},
+ tr:{month:'ay',year:'yıl',pro:'Yılda 23,89 € tasarruf (%39,9) · ayda yalnızca 3,00 €',business:'Yılda 47,89 € tasarruf (%39,9) · ayda yalnızca 6,00 €',annualHint:'En iyi seçenek: yıllık ödeme yapın ve aylık ödemeye kıyasla yaklaşık %40 tasarruf edin.',monthlyHint:'Aylık ödeyin veya yıllık plana geçerek yaklaşık %40 tasarruf edin.'},
+ pl:{month:'mies.',year:'rok',pro:'Oszczędzasz 23,89 €/rok (39,9%) · tylko 3,00 €/mies.',business:'Oszczędzasz 47,89 €/rok (39,9%) · tylko 6,00 €/mies.',annualHint:'Najlepsza oferta: zapłać za rok i zaoszczędź około 40% w porównaniu z płatnością miesięczną.',monthlyHint:'Płać co miesiąc lub wybierz plan roczny i oszczędź około 40%.'},
+ es:{month:'mes',year:'año',pro:'Ahorra 23,89 €/año (39,9 %) · solo 3,00 €/mes',business:'Ahorra 47,89 €/año (39,9 %) · solo 6,00 €/mes',annualHint:'La mejor opción: paga un año y ahorra aproximadamente un 40 % frente al pago mensual.',monthlyHint:'Paga mensualmente o cambia al plan anual y ahorra aproximadamente un 40 %.'},
+ fr:{month:'mois',year:'an',pro:'Économisez 23,89 €/an (39,9 %) · seulement 3,00 €/mois',business:'Économisez 47,89 €/an (39,9 %) · seulement 6,00 €/mois',annualHint:'Meilleure offre : payez une fois par an et économisez environ 40 % par rapport au paiement mensuel.',monthlyHint:'Payez chaque mois ou passez à l’offre annuelle pour économiser environ 40 %.'},
+ it:{month:'mese',year:'anno',pro:'Risparmi 23,89 €/anno (39,9%) · solo 3,00 €/mese',business:'Risparmi 47,89 €/anno (39,9%) · solo 6,00 €/mese',annualHint:'Migliore offerta: paga una volta all’anno e risparmia circa il 40% rispetto al pagamento mensile.',monthlyHint:'Paga mensilmente oppure passa al piano annuale e risparmia circa il 40%.'},
+ pt:{month:'mês',year:'ano',pro:'Poupe 23,89 €/ano (39,9%) · apenas 3,00 €/mês',business:'Poupe 47,89 €/ano (39,9%) · apenas 6,00 €/mês',annualHint:'Melhor oferta: pague uma vez por ano e poupe cerca de 40% em comparação com o pagamento mensal.',monthlyHint:'Pague mensalmente ou mude para o plano anual e poupe cerca de 40%.'},
+ ro:{month:'lună',year:'an',pro:'Economisești 23,89 €/an (39,9%) · doar 3,00 €/lună',business:'Economisești 47,89 €/an (39,9%) · doar 6,00 €/lună',annualHint:'Cea mai bună ofertă: plătește o dată pe an și economisește aproximativ 40% față de plata lunară.',monthlyHint:'Plătește lunar sau treci la abonamentul anual și economisește aproximativ 40%.'},
+ ar:{month:'شهر',year:'سنة',pro:'وفّر 23.89 € سنويًا (39.9%) · 3.00 € شهريًا فقط',business:'وفّر 47.89 € سنويًا (39.9%) · 6.00 € شهريًا فقط',annualHint:'أفضل قيمة: ادفع سنويًا ووفر حوالي 40% مقارنة بالدفع الشهري.',monthlyHint:'ادفع شهريًا أو انتقل إلى الخطة السنوية ووفر حوالي 40%.'}
+};
 function setBillingInterval(interval){
  MENUO_BILLING_INTERVAL=interval==='year'?'year':'month';
  const annual=MENUO_BILLING_INTERVAL==='year';
+ const copy=MENUO_BILLING_COPY[String(state.language||'en').slice(0,2)]||MENUO_BILLING_COPY.en;
  const m=document.getElementById('billingMonthly'),y=document.getElementById('billingYearly');
  if(m){m.className=annual?'secondary':'primary';m.setAttribute('aria-pressed',String(!annual));}
  if(y){y.className=annual?'primary':'secondary';y.setAttribute('aria-pressed',String(annual));}
  const pro=document.getElementById('proPlanPrice'),biz=document.getElementById('businessPlanPrice');
  const ps=document.getElementById('proPlanSavings'),bs=document.getElementById('businessPlanSavings');
- if(pro)pro.textContent=annual?'€35.99/year':'€4.99/month';
- if(biz)biz.textContent=annual?'€71.99/year':'€9.99/month';
- if(ps)ps.textContent=annual?'Save €23.89/year (39.9% off) · only €3.00/month':'';
- if(bs)bs.textContent=annual?'Save €47.89/year (39.9% off) · only €6.00/month':'';
+ if(pro)pro.textContent=annual?'€35.99/'+copy.year:'€4.99/'+copy.month;
+ if(biz)biz.textContent=annual?'€71.99/'+copy.year:'€9.99/'+copy.month;
+ if(ps)ps.textContent=annual?copy.pro:'';
+ if(bs)bs.textContent=annual?copy.business:'';
  const hint=document.getElementById('billingPeriodHint');
- if(hint)hint.textContent=annual?'Best value: pay once a year and save about 40% compared with monthly billing.':'Pay monthly. Switch to yearly and save about 40%.';
+ if(hint)hint.textContent=annual?copy.annualHint:copy.monthlyHint;
 }
 async function confirmPlanPurchaseAndCheckout(){
   const purchase=pendingSeparatePlanPurchase;
