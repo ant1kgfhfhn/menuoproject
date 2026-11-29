@@ -802,6 +802,7 @@ async function getSubscriptionStatus(){
     result.provider='google_play';
     result.googlePlayStatus=google.status;
   }
+  const tier=String(result.planId||'free').toUpperCase();
   if(typeof state!=='undefined'&&Array.isArray(state.users)){const local=state.users.find(x=>x.id===authUser.id);if(local&&PLAN[tier]&&local.plan!==tier){local.plan=tier;state.session=authUser.id;save();if(typeof updateNav==='function')updateNav()}}
   return result;
 }
