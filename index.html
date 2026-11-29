@@ -779,7 +779,29 @@ async function getSubscriptionStatus(){
   const {data,error}=await sb.functions.invoke('manage-subscription',{body:{action:'status'}});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
-  const result={...data,authenticated:true},tier=String(result.planId||'free').toUpperCase();
+  const result={...data,authenticated:true};
+  const googleQuery=await sb.from('google_play_subscriptions')
+    .select('plan_id,status,expiry_time,auto_renew_enabled')
+    .eq('user_id',authUser.id)
+    .order('expiry_time',{ascending:false})
+    .limit(1)
+    .maybeSingle();
+  if(googleQuery.error)throw googleQuery.error;
+  const google=googleQuery.data;
+  const googleExpiry=google?.expiry_time?new Date(google.expiry_time):null;
+  const googleActive=!!google&&['ACTIVE','IN_GRACE_PERIOD','CANCELED'].includes(String(google.status||'').toUpperCase())&&(!googleExpiry||googleExpiry.getTime()>Date.now());
+  const rank={free:0,pro:1,business:2};
+  const stripePlan=String(result.planId||'free').toLowerCase();
+  const googlePlan=String(google?.plan_id||'free').toLowerCase();
+  if(googleActive&&(rank[googlePlan]||0)>(rank[stripePlan]||0)){
+    result.planId=googlePlan;
+    result.status='active';
+    result.currentPeriodEnd=google.expiry_time||null;
+    result.cancelAtPeriodEnd=google.auto_renew_enabled===false;
+    result.hasSubscription=true;
+    result.provider='google_play';
+    result.googlePlayStatus=google.status;
+  }
   if(typeof state!=='undefined'&&Array.isArray(state.users)){const local=state.users.find(x=>x.id===authUser.id);if(local&&PLAN[tier]&&local.plan!==tier){local.plan=tier;state.session=authUser.id;save();if(typeof updateNav==='function')updateNav()}}
   return result;
 }
@@ -879,7 +901,15 @@ async function renderSubscription(){
 
     if(cancelCard&&cancelButton&&s.hasSubscription&&active){
       cancelCard.classList.remove('hidden');
-      if(s.cancelAtPeriodEnd){
+      if(s.provider==='google_play'){
+        cancelTitle.textContent=s.cancelAtPeriodEnd?'Автопродление Google Play отключено':'Управление подпиской Google Play';
+        cancelHint.textContent=s.cancelAtPeriodEnd
+          ? 'Тариф действует до '+(endLabel||'конца оплаченного периода')+'. Изменить продление можно в Google Play.'
+          : 'Отмена и изменение подписки выполняются в настройках Google Play.';
+        cancelButton.textContent='Управлять в Google Play';
+        cancelButton.className='secondary';
+        cancelButton.onclick=async()=>{try{await window.MENUO_NATIVE_BILLING.manage()}catch(e){showSubscriptionNotice(e?.message||'Не удалось открыть Google Play.',true)}};
+      }else if(s.cancelAtPeriodEnd){
         cancelTitle.textContent='Автопродление уже отключено';
         cancelHint.textContent='Текущий тариф доступен до '+(endLabel||'конца оплаченного периода')+'. После этой даты подписка не продлится. Можно восстановить автопродление кнопкой ниже.';
         cancelButton.textContent='Возобновить автопродление';
@@ -938,6 +968,11 @@ async function switchToFreePlan(){
       'До этой даты текущий тариф останется доступен. После неё включится FREE за 0 € в месяц, и подписка не будет продлеваться по платной цене. Это не удаляет ваш аккаунт.'
     );
     if(!confirmed)return;
+    if(s.provider==='google_play'){
+      await window.MENUO_NATIVE_BILLING.manage();
+      showSubscriptionNotice('Открылось управление подпиской Google Play. Чтобы перейти на FREE, отмените продление там. Текущий тариф останется доступен до даты окончания оплаченного периода.');
+      return;
+    }
     const sb=window.MENUO_SUPABASE;
     const {data,error}=await sb.functions.invoke('manage-subscription',{body:{action:'switch_free'}});
     if(error)throw error;
