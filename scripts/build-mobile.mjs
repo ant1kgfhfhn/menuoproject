@@ -52,10 +52,10 @@ const mobileBillingGuard = `
   window.MENUO_MOBILE_APP = true;
 
   const copy = {
-    ru: 'В этой версии приложения оформление новых подписок и смена тарифа через оплату временно недоступны. Уже активная подписка продолжает действовать.',
-    de: 'In dieser App-Version sind neue Abonnements und kostenpflichtige Tarifwechsel vorübergehend nicht verfügbar. Ein bestehendes Abonnement bleibt aktiv.',
-    en: 'New subscriptions and paid plan changes are temporarily unavailable in this app version. Existing subscriptions remain active.',
-    uk: 'У цій версії застосунку оформлення нових підписок і платна зміна тарифу тимчасово недоступні. Чинна підписка продовжує діяти.'
+    ru: 'Здесь можно выбрать месячную или годовую цену. Оплата через Google Play появится после интеграции Billing. Активная подписка продолжает действовать.',
+    de: 'Hier kannst du monatliche oder jährliche Preise auswählen. Google-Play-Zahlung folgt nach der Billing-Integration. Bestehende Abos bleiben aktiv.',
+    en: 'Choose monthly or yearly pricing here. Checkout will be enabled after Google Play Billing is integrated. Existing subscriptions remain active.',
+    uk: 'Тут можна вибрати місячну або річну ціну. Оплата через Google Play з’явиться після інтеграції Billing. Чинна підписка продовжує діяти.'
   };
 
   const selectedLanguage = typeof state !== 'undefined' && state?.language
@@ -89,7 +89,7 @@ const mobileBillingGuard = `
     button.setAttribute('aria-disabled', 'true');
     const planCard = button.closest('.menu-card');
     const price = planCard?.querySelector('.price-large');
-    if (price) price.hidden = true;
+    // Keep monthly/yearly prices visible while native Play Billing is being integrated.
   });
 
   const promo = document.getElementById('promoCode')?.closest('.menu-card');
