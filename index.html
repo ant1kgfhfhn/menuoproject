@@ -80,6 +80,34 @@
  #menuoBillingPeriodCard>b{max-width:none}
  #menuoBillingPeriodCard>#billingPeriodHint{grid-column:1}
 }
+
+/* MENUO category editor: compact, centered and mobile-safe */
+.category-create-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:14px 0 8px;padding:13px 18px;border:1px dashed #9ab9a8;border-radius:15px;background:#f7fbf8;color:var(--green);font-size:15px;font-weight:850;cursor:pointer}
+.category-tools{display:flex;justify-content:center;align-items:center;width:100%;margin:0 0 12px;text-align:center}
+.category-tools .textbtn{display:inline-flex;justify-content:center;align-items:center;min-height:40px;padding:8px 14px;border-radius:12px;background:#f2f5f1;color:var(--green);font-weight:800}
+.category-manager{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#fff;padding:14px;margin:0 0 14px}
+.category-manager *{box-sizing:border-box}
+.category-manager-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;margin-bottom:10px}
+.category-manager-head>b{min-width:0;overflow-wrap:anywhere}
+.category-manager-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;min-width:0}
+.category-manager-item{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px}
+.category-manager-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.category-manager-item .category-name{display:block;flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.35;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.category-manager-item .category-state{flex:0 0 auto;max-width:35%;font-size:11px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.category-manager-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+.category-manager-actions button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:38px;padding:7px 4px;border:0;border-radius:9px;background:var(--cream);color:var(--green);font-size:12px;font-weight:800;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+.category-manager-actions button:disabled{opacity:.35}
+.category-create{display:flex;align-items:stretch;gap:8px;width:100%;min-width:0;margin:10px 0 14px}
+.category-create input{box-sizing:border-box;min-width:0;max-width:100%;flex:1 1 auto;border:1px solid var(--line);border-radius:11px;padding:11px;font-size:14px}
+.category-create .mini{flex:0 0 auto;max-width:42%;white-space:normal;overflow-wrap:anywhere}
+.category-row{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;overflow-x:auto;padding:3px 0 10px;margin:0 0 12px;scrollbar-width:none}
+.category-row .chip{flex:0 0 auto}
+.dish-category-section{scroll-margin-top:22px;margin:0 0 22px;min-width:0}
+.dish-category-title{margin:18px 0 12px;padding:0 0 9px;border-bottom:1px solid var(--line);font-size:17px;font-weight:900;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.category-hidden-label{display:inline-block;margin-left:6px;padding:3px 7px;border-radius:7px;background:#f1f1ed;color:var(--muted);font-size:10px;font-weight:700;vertical-align:middle}
+.category-empty-dishes{margin:0 0 12px}
+#dishList,#publicDishes{min-width:0;scroll-margin-top:16px}
+@media(max-width:420px){.category-manager{padding:12px}.category-manager-actions{gap:5px}.category-manager-actions button{font-size:11px;padding:7px 2px}.category-create .mini{max-width:38%;font-size:12px;padding-left:9px;padding-right:9px}}
 </style>
 <script src="menuo-auth.js?v=20261029-promotions-targets1" defer></script>
 <script src="menuo-backend.js?v=20261209-category-management1" defer></script>
@@ -1330,7 +1358,7 @@ function renderPublic(r){if(!r)return openDemo();publicRestaurant=r;const logo=d
 function renderPublicDishes(cat){const r=publicRestaurant,host=document.getElementById('publicDishes');if(!r||!host)return;const all=state.dishes.filter(d=>String(d.restaurantId)===String(r.id)&&d.available!==false),cats=activeCategoryNames(r),groups=cats.map(name=>({name,dishes:all.filter(d=>String(d.category||'')===name)})).filter(g=>g.dishes.length);const known=new Set(cats),other=all.filter(d=>!known.has(String(d.category||'')));if(other.length)groups.push({name:'Other',dishes:other});host.innerHTML=groups.length?groups.map(g=>'<section class="dish-category-section" data-category-anchor="'+categoryAnchorKey(g.name)+'"><h3 class="dish-category-title">'+esc(g.name)+'</h3>'+g.dishes.map(d=>dishHtml(d,false)).join('')+'</section>').join(''):'<div class="empty">Menu пока пустое.</div>'}
 function openPublicDish(encodedId){const id=decodeURIComponent(String(encodedId||''));const d=state.dishes.find(x=>String(x.id)===id)||window.demoDishes?.find(x=>String(x.id)===id);if(!d)return;const modal=document.getElementById('publicDishModal');if(!modal)return;const photo=document.getElementById('publicDishPhoto');photo.innerHTML=d.photo?'<img src="'+esc(d.photo)+'" alt="'+esc(d.name)+'">':'🍽️';document.getElementById('publicDishName').textContent=d.name||'';document.getElementById('publicDishDescription').textContent=d.description||'No description';document.getElementById('publicDishPrice').innerHTML=dishPriceHtml(d);document.getElementById('publicDishAllergens').innerHTML=renderAllergenBadges(d);modal.classList.remove('hidden');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
 function closePublicDish(event){if(event&&event.target!==event.currentTarget)return;const modal=document.getElementById('publicDishModal');if(!modal)return;modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');document.body.style.overflow=''}
-function filterPublic(b,c){document.querySelectorAll('#publicCategories .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderPublicDishes(c)}
+function filterPublic(b,c){document.querySelectorAll('#publicCategories .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');scrollToCategory('public',c)}
 function openDemo(){const r={id:'demo',name:'İstanbul Grill',address:'Hauptstraße 24, Berlin',hours:'Пн–Вс 10:00–23:00',description:'Традиционная турецкая кухня.',categories:['Все','Döner','Burger','Напитки']};const old=publicRestaurant;publicRestaurant=r;const demo=[['Döner Kebab','Курица на гриле, салат, томаты и фирменный соус.','7,50 €','Döner'],['Falafel Bowl','Хрустящий фалафель, булгур и свежие овощи.','9,90 €','Döner'],['Ayran','Традиционный йогуртовый напиток.','2,50 €','Напитки']];document.getElementById('publicName').textContent=r.name;document.getElementById('publicMeta').textContent=r.address+' · '+r.hours;document.getElementById('publicTitle').textContent='Our menu';document.getElementById('publicIntro').textContent=r.description;document.getElementById('publicCategories').innerHTML=r.categories.map((c,i)=>`<button class="chip ${i===0?'active':''}" onclick="filterDemo(this,'${esc(c)}')">${esc(c)}</button>`).join('');window.demoDishes=demo.map((x,i)=>({id:'demo'+i,restaurantId:'demo',name:x[0],description:x[1],price:x[2],category:x[3],available:true,photo:''}));document.getElementById('publicDishes').innerHTML=window.demoDishes.map(d=>dishHtml(d,false)).join('');show('public');publicRestaurant=old||r}
 function filterDemo(b,c){document.querySelectorAll('#publicCategories .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');const ds=c==='Все'?window.demoDishes:window.demoDishes.filter(d=>d.category===c);document.getElementById('publicDishes').innerHTML=ds.map(d=>dishHtml(d,false)).join('')}
 function startScanner(){show('visitor');const s=document.getElementById('scanStatus');if(!s)return;if(!navigator.mediaDevices?.getUserMedia){s.textContent='Camera is not supported. Use the demo menu.';return}navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(stream=>{camera=stream;const video=document.getElementById('cameraVideo');if(video)video.srcObject=stream;s.textContent='Camera is active. Point it at a MENUO QR code.';if('BarcodeDetector' in window){const d=new BarcodeDetector({formats:['qr_code']});scanTimer=setInterval(async()=>{try{const c=await d.detect(document.getElementById('cameraVideo'));if(c[0]?.rawValue)scanUrl(c[0].rawValue)}catch(e){}},500)}}).catch(()=>{s.textContent='Camera access denied. Allow camera access or open the demo menu.'})}
