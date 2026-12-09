@@ -50,7 +50,7 @@
         logoUrl:r.logo_url||'',address:r.address||'',phone:r.phone||'',description:r.description||'',
         website:r.website||'',instagram:r.instagram||'',facebook:r.facebook||'',hours:(r.hours&&typeof r.hours==='object'?(r.hours.display||''):r.hours)||'',
         defaultLocale:r.default_locale||'ru',published:r.published!==false,
-        categories:rcats.map(c=>c.name),qrToken:qr?.token||'',qrCreated:!!qr,
+        categories:rcats.map(c=>c.name).filter(name=>name!=='Все'),hiddenCategories:rcats.filter(c=>c.is_active===false).map(c=>c.name),qrToken:qr?.token||'',qrCreated:!!qr,
         publicUrl:qr?new URL('?menu='+encodeURIComponent(qr.token),'https://menuo-qr.com/').toString():''
       };
     });
