@@ -132,7 +132,7 @@
     <button class="profile-link" onclick="openOwner()"><span class="profile-link-icon">▤</span><span class="profile-link-copy"><b>My restaurants</b><small>Menu, QR codes и рестораны</small></span><span class="profile-link-arrow">›</span></button>
     <button class="profile-link" onclick="show('accountActions')"><span class="profile-link-icon">♙</span><span class="profile-link-copy"><b>Management аккаунтом</b><small>Log out or delete your account</small></span><span class="profile-link-arrow">›</span></button>
   </div>
-  <div class="legal-links"><div class="eyebrow">MENUO documents</div><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Legal notice / Impressum ↗</a><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a></div>
+  <div class="legal-links"><div class="eyebrow">MENUO documents</div><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/account-deletion.html" target="_blank" rel="noopener">Delete account ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Legal notice / Impressum ↗</a><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a></div>
 </section>
 
 <section class="screen hidden" id="editUserProfile">
@@ -712,14 +712,21 @@ async function markMessageRead(id){
  await renderInbox();
 }
 async function deleteAccount(){
- const sb=window.MENUO_SUPABASE;
- if(!sb)return alert('Система аккаунтов ещё загружается.');
  if(window.__MENUO_ACCOUNT_DELETE_RUNNING)return;
  if(!confirm('Точно удалить аккаунт MENUO? Будут удалены профиль, рестораны, блюда, аватар и сообщения. Это действие нельзя отменить.'))return;
  const phrase=prompt('Для окончательного подтверждения введи слово УДАЛИТЬ:');
  if(phrase!=='УДАЛИТЬ')return alert('Удаление отменено.');
  window.__MENUO_ACCOUNT_DELETE_RUNNING=true;
  try{
+   let sb=window.MENUO_SUPABASE;
+   for(let attempt=0;!sb&&attempt<100;attempt++){
+     await new Promise(resolve=>setTimeout(resolve,150));
+     sb=window.MENUO_SUPABASE;
+   }
+   if(!sb)throw new Error('Система аккаунтов не загрузилась. Обнови страницу и попробуй ещё раз.');
+   const {data:{user:authUser},error:authError}=await sb.auth.getUser();
+   if(authError)throw authError;
+   if(!authUser)throw new Error('Сессия истекла. Войди в MENUO снова и повтори удаление.');
    const {data,error}=await sb.functions.invoke('delete-account',{body:{confirmation:'DELETE'}});
    if(error){
      let message=error.message||'Не удалось удалить аккаунт.';
@@ -737,8 +744,8 @@ async function deleteAccount(){
    if(data?.success!==true)throw new Error('Сервер не подтвердил удаление аккаунта. Повтори попытку.');
    try{await sb.auth.signOut()}catch(_){}
    state.users=[];state.restaurants=[];state.dishes=[];state.session=null;state.activeRestaurantId=null;state.userSettings={};save();
-   MENUO_NAV_HISTORY.length=0;
-   alert('Account и связанные данные удалены.');
+   if(Array.isArray(window.MENUO_NAV_HISTORY))window.MENUO_NAV_HISTORY.length=0;
+   alert('Аккаунт MENUO и связанные данные удалены.');
    show('home',{skipHistory:true});
  }catch(e){
    console.error('MENUO account deletion failed',e);
