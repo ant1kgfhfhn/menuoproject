@@ -490,7 +490,8 @@ async function replaceManagedQr(restaurantId){
 }
 
 function renderOwner(){const u=user();if(!u)return openProfile();document.getElementById('ownerTitle').textContent=`Добрый день, ${u.firstName}!`;const rs=restaurants();document.getElementById('restaurantsList').innerHTML=rs.length?rs.map(r=>`<div class="menu-card"><div class="avatar">${esc(r.name.slice(0,2).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${esc(r.name)}</b><small>${state.dishes.filter(d=>d.restaurantId===r.id).length} блюд</small></div><button class="mini" onclick="selectRestaurant('${r.id}')">Открыть</button></div>`).join(''):'<div class="empty">У вас пока нет ресторанов. Это нормально: аккаунт можно использовать без ресторана.</div>'}
-function selectRestaurant(idfunction categoryNames(r=currentRestaurant()){return Array.isArray(r?.categories)?r.categories.filter((c,i,a)=>typeof c==='string'&&c.trim()&&c.trim()!=='Все'&&a.indexOf(c)===i):[]}
+function selectRestaurant(id){const r=restaurants().find(x=>x.id===id);if(!r)return;state.activeRestaurantId=id;save();show('editor')}
+function categoryNames(r=currentRestaurant()){return Array.isArray(r?.categories)?r.categories.filter((c,i,a)=>typeof c==='string'&&c.trim()&&c.trim()!=='Все'&&a.indexOf(c)===i):[]}
 function activeCategoryNames(r=currentRestaurant()){const hidden=new Set(Array.isArray(r?.hiddenCategories)?r.hiddenCategories:[]);return categoryNames(r).filter(c=>!hidden.has(c))}
 function categoryAnchorKey(name){return encodeURIComponent(String(name||''))}
 function scrollToCategory(scope,name){const host=document.getElementById(scope==='public'?'publicDishes':'dishList');if(!host)return;if(name==='Все'){host.scrollIntoView({behavior:'smooth',block:'start'});return}const key=categoryAnchorKey(name),target=host.querySelector('[data-category-anchor="'+key+'"]');if(target)target.scrollIntoView({behavior:'smooth',block:'start'})}
