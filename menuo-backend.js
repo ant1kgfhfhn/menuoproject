@@ -142,10 +142,10 @@
     const qData=[...existingRows.map(x=>({id:x.id,name:x.name})),...inserted.map(x=>({id:x.id,name:x.name}))];
 
     const keep=new Set(unique);
-    const stale=(existing.data||[]).filter(x=>!keep.has(x.name));
-    if(stale.length){
-      const del=await sb.from('categories').delete().in('id',stale.map(x=>x.id));
-      if(del.error)throw del.error;
+    const stale=(existing.data||[]).filter(x=>!keep.has(x.name)&&x.is_active!==false);
+    for(const category of stale){
+      const archived=await sb.from('categories').update({is_active:false}).eq('id',category.id).eq('restaurant_id',restaurantId);
+      if(archived.error)throw archived.error;
     }
 
     return new Map(qData.map(x=>[x.name,x.id]));
