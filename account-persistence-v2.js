@@ -86,8 +86,9 @@
   async function syncCategories(r, restaurantId, db) {
     const raw = Array.isArray(r.categories) ? r.categories : [];
     const names = [...new Set(raw.map((x) => String(x || '').trim()).filter(Boolean))];
-    const list = names.length ? names : ['Все'];
-    const existing = await db.from('categories').select('id,name')
+    const list = names;
+    const hidden = new Set(Array.isArray(r.hiddenCategories) ? r.hiddenCategories : []);
+    const existing = await db.from('categories').select('id,name,is_active')
       .eq('restaurant_id', restaurantId);
     if (existing.error) throw existing.error;
     const byName = new Map((existing.data || []).map((x) => [x.name, x.id]));
@@ -96,13 +97,13 @@
       const name = list[i];
       if (byName.has(name)) {
         const id = byName.get(name);
-        const updated = await db.from('categories').update({ sort_order: i, is_active: true })
+        const updated = await db.from('categories').update({ sort_order: i, is_active: !hidden.has(name) })
           .eq('id', id).eq('restaurant_id', restaurantId);
         if (updated.error) throw updated.error;
         map.set(name, id);
       } else {
         const created = await db.from('categories').insert({
-          restaurant_id: restaurantId, name, sort_order: i, is_active: true
+          restaurant_id: restaurantId, name, sort_order: i, is_active: !hidden.has(name)
         }).select('id,name').single();
         if (created.error) {
           const retry = await db.from('categories').select('id,name')
@@ -451,7 +452,7 @@
         description: document.getElementById('restaurantDescription')?.value.trim() || '',
         hours: 'Пн–Вс 10:00–23:00',
         slug: typeof slugify === 'function' ? slugify(name) : ('restaurant-' + Date.now()),
-        categories: ['Все', 'Основные'],
+        categories: [], hiddenCategories: [],
         qrCreated: false
       };
       st.restaurants.push(r);
@@ -602,7 +603,7 @@
         phone: row.phone || '', description: row.description || '', website: row.website || '',
         instagram: row.instagram || '', facebook: row.facebook || '', hours,
         defaultLocale: row.default_locale || 'ru', published: row.published !== false,
-        categories: rowCategories.map((cat) => cat.name), qrToken: qr?.token || '',
+        categories: rowCategories.map((cat) => cat.name), hiddenCategories: rowCategories.filter((cat) => cat.is_active === false).map((cat) => cat.name), qrToken: qr?.token || '',
         qrCreated: !!qr, publicUrl: qr ? new URL('?menu=' + encodeURIComponent(qr.token), PUBLIC_MENU_ORIGIN).toString() : ''
       };
     });
