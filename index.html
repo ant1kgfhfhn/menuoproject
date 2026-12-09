@@ -132,7 +132,7 @@
     <button class="profile-link" onclick="openOwner()"><span class="profile-link-icon">▤</span><span class="profile-link-copy"><b>My restaurants</b><small>Menu, QR codes и рестораны</small></span><span class="profile-link-arrow">›</span></button>
     <button class="profile-link" onclick="show('accountActions')"><span class="profile-link-icon">♙</span><span class="profile-link-copy"><b>Management аккаунтом</b><small>Log out or delete your account</small></span><span class="profile-link-arrow">›</span></button>
   </div>
-  <div class="legal-links"><div class="eyebrow">MENUO documents</div><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/account-deletion.html" target="_blank" rel="noopener">Delete account ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Legal notice / Impressum ↗</a><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a></div>
+  <div class="legal-links"><div class="eyebrow">MENUO documents</div><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a><a href="/account-deletion.html">Delete account ↗</a><a href="/impressum.html" target="_blank" rel="noopener">Legal notice / Impressum ↗</a><a href="/terms.html" target="_blank" rel="noopener">Terms of Service ↗</a></div>
 </section>
 
 <section class="screen hidden" id="editUserProfile">
@@ -176,7 +176,7 @@
   <h1 class="section-title">Security and account</h1><p class="sub">Choose an action. Account deletion is permanent.</p>
   <div class="menu-card"><div class="profile-link-icon">↪</div><div style="flex:1"><b>Log out</b><small>End your session on this device.</small></div><button class="mini" onclick="logout()">Выйти</button></div>
   <div class="menu-card account-danger-card"><div class="profile-link-icon">!</div><div style="flex:1"><b>Delete MENUO account</b><small>Deletes your profile, restaurants, menus, photos, and inbox messages. Any active paid subscription will be cancelled before deletion.</small></div></div>
-  <button class="danger" onclick="deleteAccount()">Permanently delete account</button>
+  <button class="danger" type="button" onclick="window.location.href='/account-deletion.html'">Continue to account deletion page</button>
   <div class="notice">Перед удалением сохрани нужные данные. Данные, которые нужно хранить по закону (например, отдельные платёжные документы), могут быть сохранены в объёме, требуемом законом.</div>
   <div class="legal-links"><a href="/privacy.html" target="_blank" rel="noopener">How your data is processed and deleted ↗</a></div>
 </section>
