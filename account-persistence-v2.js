@@ -603,7 +603,7 @@
         phone: row.phone || '', description: row.description || '', website: row.website || '',
         instagram: row.instagram || '', facebook: row.facebook || '', hours,
         defaultLocale: row.default_locale || 'ru', published: row.published !== false,
-        categories: rowCategories.map((cat) => cat.name), hiddenCategories: rowCategories.filter((cat) => cat.is_active === false).map((cat) => cat.name), qrToken: qr?.token || '',
+        categories: rowCategories.map((cat) => cat.name).filter((name) => name !== 'Все'), hiddenCategories: rowCategories.filter((cat) => cat.is_active === false).map((cat) => cat.name), qrToken: qr?.token || '',
         qrCreated: !!qr, publicUrl: qr ? new URL('?menu=' + encodeURIComponent(qr.token), PUBLIC_MENU_ORIGIN).toString() : ''
       };
     });
