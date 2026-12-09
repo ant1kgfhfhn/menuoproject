@@ -115,15 +115,16 @@
 
   async function syncCategories(r,restaurantId){
     const names=[...(Array.isArray(r.categories)?r.categories:[])].map(x=>String(x||'').trim()).filter(Boolean);
-    const unique=[...new Set(names.length?names:['Все'])];
+    const unique=[...new Set(names)];
+    const hidden=new Set(Array.isArray(r.hiddenCategories)?r.hiddenCategories:[]);
 
-    const existing=await sb.from('categories').select('id,name').eq('restaurant_id',restaurantId);
+    const existing=await sb.from('categories').select('id,name,is_active').eq('restaurant_id',restaurantId);
     if(existing.error)throw existing.error;
     const byName=new Map((existing.data||[]).map(x=>[x.name,x.id]));
 
     // Keep existing UUIDs; omit id for new rows so Postgres generates it.
     const existingRows=unique.filter(name=>byName.has(name)).map((name,i)=>({
-      id:byName.get(name),restaurant_id:restaurantId,name,sort_order:i,is_active:true
+      id:byName.get(name),restaurant_id:restaurantId,name,sort_order:i,is_active:!hidden.has(name)
     }));
     if(existingRows.length){
       const uq=await sb.from('categories').upsert(existingRows,{onConflict:'id'}).select();
