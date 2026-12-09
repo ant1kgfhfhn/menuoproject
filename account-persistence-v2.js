@@ -113,7 +113,16 @@
         } else map.set(name, created.data.id);
       }
     }
-    // Keep older categories unless the user explicitly deletes them; no autosave may erase data.
+    // Categories removed by the owner are archived, never hard-deleted.
+    // This keeps dish foreign keys safe and allows a category to be restored later.
+    const activeNames = new Set(list);
+    for (const oldCategory of (existing.data || [])) {
+      if (!activeNames.has(oldCategory.name) && oldCategory.is_active !== false) {
+        const archived = await db.from('categories').update({ is_active: false })
+          .eq('id', oldCategory.id).eq('restaurant_id', restaurantId);
+        if (archived.error) throw archived.error;
+      }
+    }
     return map;
   }
   function parseCents(d) {
