@@ -242,13 +242,19 @@
       host.querySelector('#menuoPublicPromotions').innerHTML=promotions.length?promotions.map(p=>'<div class="promotion-row"><b>'+esc(p.title)+'</b><span class="promotion-discount">'+(p.discount_percent?'−'+Number(p.discount_percent)+'%':p.discount_cents?'−'+(Number(p.discount_cents)/100).toFixed(2)+' €':'Special offer')+'</span><div>'+esc(p.description||'')+'</div></div>').join(''):'';
       function publicDishPriceHtml(d){const base=Math.max(0,Number(d.price_cents||0)),cut=Number(d.discount_percent)>0?Math.round(base*Number(d.discount_percent)/100):Number(d.discount_cents)>0?Number(d.discount_cents):0;if(cut<=0||cut>=base)return '<div class="price">'+(base/100).toFixed(2).replace('.',',')+' '+esc(d.currency||'EUR')+'</div>';return '<div class="dish-price-stack"><span class="discount-badge">−'+Math.round(cut/base*100)+'%</span><span class="price-old">'+(base/100).toFixed(2).replace('.',',')+' '+esc(d.currency||'EUR')+'</span><span class="price-current">'+((base-cut)/100).toFixed(2).replace('.',',')+' '+esc(d.currency||'EUR')+'</span></div>'}
       function render(catId){
-        const list=catId?dishes.filter(d=>String(d.category_id)===String(catId)):dishes;
-        items.innerHTML=list.length?list.map(d=>{
+        const selected=catId?cats.filter(c=>String(c.id)===String(catId)):cats;
+        const groups=selected.map(category=>({category,dishes:dishes.filter(d=>String(d.category_id)===String(category.id))})).filter(g=>g.dishes.length);
+        const known=new Set(cats.map(c=>String(c.id)));
+        const uncategorized=catId?[]:dishes.filter(d=>!known.has(String(d.category_id||'')));
+        function dishCard(d){
           const allergens=Array.isArray(d.allergens)?d.allergens:[];
           const allergyTags=allergens.map(id=>'<span class="allergen-tag">'+esc(translateAllergen(id))+'</span>').join('');
           const allergyHtml=allergyTags?'<div class="allergen-heading">'+esc(({ru:'Аллергены:',de:'Allergene:',en:'Allergens:',uk:'Алергени:',tr:'Alerjenler:',pl:'Alergeny:',es:'Alérgenos:',fr:'Allergènes :',it:'Allergeni:',pt:'Alergénios:',ro:'Alergeni:',ar:'مسببات الحساسية:'}[lang]||'Allergens:'))+'</div><div class="allergen-tags">'+allergyTags+'</div>':'';
           return '<article class="dish dish-clickable '+(d.is_available?'':'unavailable')+'" role="button" tabindex="0" onclick="window.__MENUO_OPEN_DISH('+Number(dishes.indexOf(d))+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.__MENUO_OPEN_DISH('+Number(dishes.indexOf(d))+')}" ><div class="food">'+(d.image_url?'<img src="'+esc(d.image_url)+'" alt="">':'🍽️')+'</div><div class="dish-info"><h3>'+esc(d.name)+'</h3><p>'+esc(d.description||'')+'</p>'+allergyHtml+'</div>'+publicDishPriceHtml(d)+'</article>';
-        }).join(''):'<div class="empty">Меню пока пустое.</div>';
+        }
+        const sections=groups.map(g=>'<section class="dish-category-section"><h3 class="dish-category-title">'+esc(g.category.name)+'</h3>'+g.dishes.map(dishCard).join('')+'</section>');
+        if(uncategorized.length)sections.push('<section class="dish-category-section"><h3 class="dish-category-title">'+esc(({ru:'Другое',de:'Sonstiges',en:'Other',uk:'Інше'}[lang]||'Other'))+'</h3>'+uncategorized.map(dishCard).join('')+'</section>');
+        items.innerHTML=sections.length?sections.join(''):'<div class="empty">Меню пока пустое.</div>';
       }
       const seenCategoryNames=new Set([String(labels[0]).trim().toLocaleLowerCase()]);cats.filter(c=>{const name=String(c.name||'').trim(),key=name.toLocaleLowerCase();if(!name||seenCategoryNames.has(key))return false;seenCategoryNames.add(key);return true}).forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c.name;b.onclick=()=>{catHost.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');render(c.id)};catHost.appendChild(b)});
       all.onclick=()=>{catHost.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));all.classList.add('active');render(null)};
