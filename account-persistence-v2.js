@@ -113,17 +113,17 @@
         } else map.set(name, created.data.id);
       }
     }
-    // Categories removed by the owner are archived, never hard-deleted.
-    // This keeps dish foreign keys safe and allows a category to be restored later.
-    const activeNames = new Set(list);
-    for (const oldCategory of (existing.data || [])) {
-      if (!activeNames.has(oldCategory.name) && oldCategory.is_active !== false) {
-        const archived = await db.from('categories').update({ is_active: false })
-          .eq('id', oldCategory.id).eq('restaurant_id', restaurantId);
-        if (archived.error) throw archived.error;
-      }
-    }
     return map;
+  }
+  async function pruneDeletedCategories(r, restaurantId, db) {
+    const names = new Set((Array.isArray(r.categories) ? r.categories : []).map(x => String(x || '').trim()));
+    const existing = await db.from('categories').select('id,name').eq('restaurant_id', restaurantId);
+    if (existing.error) throw existing.error;
+    for (const category of (existing.data || [])) {
+      if (names.has(category.name)) continue;
+      const removed = await db.from('categories').delete().eq('id', category.id).eq('restaurant_id', restaurantId);
+      if (removed.error) throw removed.error;
+    }
   }
   function parseCents(d) {
     if (d.priceCents !== undefined && d.priceCents !== null && Number.isFinite(Number(d.priceCents))) {
@@ -216,6 +216,7 @@
       const restaurant = await persistRestaurant(r, db, user);
       await syncCategories(r, restaurant.id, db);
       await syncDishes(r, restaurant.id, db, user);
+      await pruneDeletedCategories(r, restaurant.id, db);
       r.id = restaurant.id;
       r.remoteId = restaurant.id;
       r.ownerId = user.id;
@@ -242,6 +243,8 @@
       const { db, user } = await getAuth();
       const row = await persistRestaurant(r, db, user);
       await syncCategories(r, row.id, db);
+      await syncDishes(r, row.id, db, user);
+      await pruneDeletedCategories(r, row.id, db);
       return row;
     } catch (error) {
       markSyncPending(r, error);
