@@ -153,26 +153,39 @@
 
   async function translateText(text,from,to){
     const value=String(text??'').trim();
-    if(!value||!to||from===to)return text;
-    const cacheKey='menuo:t:v2:'+from+':'+to+':'+value;
-    try{const cached=localStorage.getItem(cacheKey);if(cached)return cached}catch(_){}
+    if(!value||!to||String(from||'').toLowerCase()===String(to||'').toLowerCase())return text;
     const query=value.slice(0,450);
-    try{
-      const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+encodeURIComponent(from)+'&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(query);
-      const res=await fetch(url,{headers:{Accept:'application/json'}});
-      if(!res.ok)throw new Error('google-translation-http-'+res.status);
-      const data=await res.json();
-      const translated=Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||'').join('').trim():'';
-      if(translated){try{localStorage.setItem(cacheKey,translated)}catch(_){}return translated}
-    }catch(e){console.warn('MENUO primary menu translation failed',from,to,e)}
-    try{
-      const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(query)+'&langpair='+encodeURIComponent(from+'|'+to);
-      const res=await fetch(url,{headers:{Accept:'application/json'}});
-      if(!res.ok)throw new Error('fallback-translation-http-'+res.status);
-      const data=await res.json();
-      const translated=String(data?.responseData?.translatedText||'').trim();
-      if(translated){try{localStorage.setItem(cacheKey,translated)}catch(_){}return translated}
-    }catch(e){console.warn('MENUO fallback menu translation failed',from,to,e)}
+    const clean=result=>{
+      const translated=String(result||'').trim();
+      if(!translated||translated.toLowerCase()===value.toLowerCase())return '';
+      if(/invalid source language|langpair=|almost all languages supported/i.test(translated))return '';
+      return translated;
+    };
+    // Prefer the restaurant's configured source locale, then retry with auto-detection.
+    const sources=[String(from||'').toLowerCase(), 'auto'].filter((item,index,array)=>item&&array.indexOf(item)===index);
+    for(const source of sources){
+      const cacheKey='menuo:t:v3:'+source+':'+to+':'+value;
+      try{const cached=localStorage.getItem(cacheKey);if(cached){const valid=clean(cached);if(valid)return valid;localStorage.removeItem(cacheKey)}}catch(_){}
+      try{
+        const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+encodeURIComponent(source)+'&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(query);
+        const res=await fetch(url,{headers:{Accept:'application/json'}});
+        if(!res.ok)throw new Error('google-translation-http-'+res.status);
+        const data=await res.json();
+        const translated=clean(Array.isArray(data?.[0])?data[0].map(part=>part?.[0]||'').join(''):'');
+        if(translated){try{localStorage.setItem(cacheKey,translated)}catch(_){}return translated}
+      }catch(e){console.warn('MENUO menu translation failed',source,to,e)}
+    }
+    const source=String(from||'').toLowerCase();
+    if(source&&source!=='auto'){
+      try{
+        const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(query)+'&langpair='+encodeURIComponent(source+'|'+to);
+        const res=await fetch(url,{headers:{Accept:'application/json'}});
+        if(!res.ok)throw new Error('fallback-translation-http-'+res.status);
+        const data=await res.json();
+        const translated=clean(data?.responseData?.translatedText);
+        if(translated)return translated;
+      }catch(e){console.warn('MENUO fallback menu translation failed',source,to,e)}
+    }
     return text;
   }
 
