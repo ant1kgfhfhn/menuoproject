@@ -262,7 +262,7 @@ function slugify(s){return (s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
 const MENUO_PUBLIC_MENU_ORIGIN='https://menuo-qr.com/';
 function publicUrl(r){const u=new URL(MENUO_PUBLIC_MENU_ORIGIN);u.searchParams.set('menu',r.qrToken||r.slug);return u.toString()}
 
-const MENUO_UI_CACHE='menuo-ui-translations-v4';
+const MENUO_UI_CACHE='menuo-ui-translations-v5';
 const MENUO_NAV_HISTORY=[];
 const MENUO_LAST_SCREEN_KEY='menuo-last-screen-v1';
 function menuoSaveLastScreen(id){
@@ -297,8 +297,7 @@ function menuoUiSaveCache(x){try{localStorage.setItem(MENUO_UI_CACHE,JSON.string
 function menuoUiEligible(n){
   const e=n.parentElement;
   if(!e)return false;
-  if(e.closest('#public,[data-no-translate],script,style,svg,input,textarea,select,option'))return false;
-  if(e.closest('.avatar,.rest-logo,.dish-info h3,.dish-info p,.price,.plan-badge,.profile-name,.profile-email,#pfDisplayName,#pfEmailSummary,[contenteditable="true"]'))return false;
+  if(e.closest('#public,[data-no-translate],script,style,svg,.avatar,.rest-logo,.price,.plan-badge,.profile-name,.profile-email,#pfDisplayName,#pfEmailSummary,[contenteditable="true"],#home .brand,.menuo-home-wordmark'))return false;
   const t=n.nodeValue.replace(/\s+/g,' ').trim();
   return t.length>0 && /[\p{L}]/u.test(t);
 }
@@ -353,15 +352,18 @@ async function translateApplicationUI(lang){
  try{
    const screen=document.querySelector('.screen:not(.hidden)');
    if(!screen||screen.id==='public')return;
-   const excluded='[data-no-translate],script,style,svg,input,textarea,select,option,.avatar,.rest-logo,.dish-info h3,.dish-info p,.price,.plan-badge,.brand,.menuo-home-wordmark,.profile-name,.profile-email,#pfDisplayName,#pfEmailSummary,#globalLanguageButton,#publicLanguageButton,.global-language,.lang,[contenteditable="true"],.language-tray';
+   const textExcluded='[data-no-translate],script,style,svg,input,textarea,select,.avatar,.rest-logo,.price,.plan-badge,.menuo-home-wordmark,.profile-name,.profile-email,#pfDisplayName,#pfEmailSummary,#globalLanguageButton,#publicLanguageButton,.global-language,.lang,[contenteditable="true"],.language-tray,#home .brand';
+   const attrExcluded='[data-no-translate],script,style,svg,.avatar,.rest-logo,.price,.plan-badge,.menuo-home-wordmark,.profile-name,.profile-email,#pfDisplayName,#pfEmailSummary,#globalLanguageButton,#publicLanguageButton,.global-language,.lang,[contenteditable="true"],.language-tray,#home .brand';
    const jobs=[];
    screen.querySelectorAll('*').forEach(el=>{
-     if(el.matches(excluded)||el.closest(excluded))return;
-     [...el.childNodes].forEach(n=>{
-       if(n.nodeType!==3||!menuoUiEligible(n))return;
-       if(!Object.prototype.hasOwnProperty.call(n,'__menuoSource'))n.__menuoSource=n.nodeValue;
-       jobs.push({type:'text',node:n,source:n.__menuoSource});
-     });
+     if(!el.matches(textExcluded)&&!el.closest(textExcluded)){
+       [...el.childNodes].forEach(n=>{
+         if(n.nodeType!==3||!menuoUiEligible(n))return;
+         if(!Object.prototype.hasOwnProperty.call(n,'__menuoSource'))n.__menuoSource=n.nodeValue;
+         jobs.push({type:'text',node:n,source:n.__menuoSource});
+       });
+     }
+     if(el.matches(attrExcluded)||el.closest(attrExcluded))return;
      ['placeholder','title','aria-label'].forEach(attr=>{
        if(!el.hasAttribute(attr))return;
        const key='__menuoSource_'+attr;
@@ -369,7 +371,7 @@ async function translateApplicationUI(lang){
        jobs.push({type:'attr',node:el,attr,source:el[key]});
      });
    });
-   const unique=jobs.filter(j=>j.source&&j.source.trim()).slice(0,250);
+   const unique=jobs.filter(j=>j.source&&j.source.trim()).slice(0,500);
    let cursor=0;
    const worker=async()=>{
      while(cursor<unique.length){
