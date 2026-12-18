@@ -307,7 +307,7 @@ async function menuoTranslateText(source,to){
   // MyMemory requires a concrete ISO language code; never send "auto" to it.
   const hasUkrainian=/[ЇїІіЄєҐґ]/.test(value);
   const hasRussian=/[А-Яа-яЁё]/.test(value);
-  const from=hasUkrainian?'uk':hasRussian?'ru':null;
+  const from=hasUkrainian?'uk':hasRussian?'ru':'en';
   if(from===to)return source;
   const cache=menuoUiCache();
   const key=(from||'google-auto')+':'+to+':'+value;
@@ -320,7 +320,7 @@ async function menuoTranslateText(source,to){
     if(/invalid source language|langpair=|almost all languages supported/i.test(result))return '';
     return result;
   };
-  // Google Translate supports source auto-detection for Latin-script languages.
+  // MENUO's interface source language is English; use it explicitly so MyMemory can act as a real fallback if Google is unavailable.
   try{
     const sourceCode=from||'auto';
     const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+encodeURIComponent(sourceCode)+'&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(value.slice(0,450));
